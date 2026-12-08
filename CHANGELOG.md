@@ -1,5 +1,10 @@
 # TerraLink CRM changelog
 
+## 1.19.1 — 2026-12-08
+- Security: Hostinger PHP hardened for crm.terralinksystems.com (sodium extension enabled; expose_php Off; session strict mode, Secure/HttpOnly/SameSite=Lax cookies at PHP level)
+- 2FA secrets saved while sodium was off (stored as `p:`) are now encrypted. This runs once as a migration and again on every daily job.
+- `/api/health` reports `crypto` (sodium available)
+
 ## 1.19.0 — 2026-11-22
 - Sign out after inactivity, set separately for staff and the client portal in Settings → Security (5 min to 12 h; defaults 1 h staff, 30 min portal). Settings `idle_minutes`, `portal_idle_minutes`; no schema change.
 - Enforced on the server (`idle_timeout_check()` in `start_session()`, `$_SESSION['seen']`) and on the page: a 1-minute "Still there?" warning with Stay signed in / Sign out, then automatic sign-out back to the sign-in page with a message. Returning signs you in to the page you were on.

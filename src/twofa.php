@@ -95,6 +95,7 @@ function twofa_open(?string $stored): ?string {
 /** Re-seals old "s:"/"p:" secrets with the new key (migration 1.17.0; safe to repeat) */
 function twofa_reseal_all(): int {
     if (!twofa_key()) return 0;
+    require_once __DIR__ . '/migrations.php';   // col_exists()
     $n = 0;
     foreach (['users', 'portal_users'] as $t) {
         if (!col_exists($t, 'totp_secret')) continue;

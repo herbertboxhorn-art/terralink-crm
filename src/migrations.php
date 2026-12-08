@@ -421,6 +421,10 @@ function migrations(): array {
             q("INSERT IGNORE INTO settings (k, v) VALUES ('portal_twofa_policy', 'money')");
             try { twofa_reseal_all(); } catch (\Throwable $e) { app_error_record('2fa reseal: ' . $e->getMessage(), $e->getFile(), $e->getLine()); }   // never block the site
         },
+        // 1.19.1 — PHP sodium was disabled on the hosting plan, so 2FA secrets saved meanwhile were stored as "p:" (unencrypted). Encrypt them now.
+        '1.19.1' => function (): void {
+            try { twofa_reseal_all(); } catch (\Throwable $e) { app_error_record('2fa reseal: ' . $e->getMessage(), $e->getFile(), $e->getLine()); }
+        },
     ];
 }
 

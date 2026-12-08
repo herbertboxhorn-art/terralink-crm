@@ -20,7 +20,7 @@ function api_auth(string $purpose): void {
 function api_dispatch(string $method, string $path): void {
     header('Cache-Control: no-store');
     if ($method === 'GET' && $path === '/api/health') {
-        try { val('SELECT 1'); json_out(['ok' => true, 'version' => APP_VERSION, 'storage' => is_writable(upload_dir())]); }
+        try { val('SELECT 1'); json_out(['ok' => true, 'version' => APP_VERSION, 'storage' => is_writable(upload_dir()), 'crypto' => function_exists('sodium_crypto_secretbox')]); }
         catch (Throwable) { json_out(['ok' => false], 503); }
     }
     if ($method === 'POST' && $path === '/api/cron/daily') {

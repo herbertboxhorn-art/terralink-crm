@@ -103,6 +103,7 @@ function cron_daily(bool $force = false, bool $send = true): array {
     if (!$force && setting('cron_daily_last') === $today) return ['ok' => true, 'skipped' => 'already ran today'];
     q('INSERT INTO settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)', ['cron_daily_last', $today]);
     $made = plans_generate();
+    try { twofa_reseal_all(); } catch (\Throwable $e) { }   // encrypts any 2FA secret saved while sodium was unavailable
     // Month-end invoicing: on the first run of a new month, build draft invoices and tell Herb
     foreach (['quotes', 'inventory', 'field', 'charges', 'invoices'] as $h) require_once APP_ROOT . "/src/handlers/$h.php";
     $inv = invoices_monthly($send);

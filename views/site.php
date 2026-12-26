@@ -13,7 +13,7 @@
 </div>
 <?php if ($addr || $s['latitude']): ?>
 <div class="quick" style="margin-bottom:18px">
-  <a href="https://maps.google.com/?q=<?= rawurlencode($s['latitude'] && $s['longitude'] ? $s['latitude'] . ',' . $s['longitude'] : $addr) ?>" target="_blank" rel="noopener"><svg class="i"><use href="/assets/icons.svg#pin"/></svg>Directions<?= $s['latitude'] ? ' (GPS)' : '' ?></a>
+  <a href="https://maps.google.com/?q=<?= rawurlencode($s['latitude'] && $s['longitude'] ? $s['latitude'] . ',' . $s['longitude'] : $addr) ?>" target="_blank" rel="noopener"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#pin"/></svg>Directions<?= $s['latitude'] ? ' (GPS)' : '' ?></a>
 </div>
 <?php endif; ?>
 
@@ -62,7 +62,7 @@
   <div class="stack"><?php $pl = plans_for('site_id', $id); $newUrl = "/plans/new?site_id=$id"; require __DIR__ . '/_plans.php'; ?><?php $ftype = 'site'; $fid = $id; require __DIR__ . '/_files.php'; ?><?php $etype = 'site'; $eid = $id; require __DIR__ . '/_timeline.php'; ?></div>
   <div class="card"><h2>Tickets at this site</h2>
     <?php if (!$tickets): ?><div class="empty">None.</div><?php else: ?><ul class="list"><?php foreach ($tickets as $t): ?>
-      <li><span class="pill <?= h($t['status']) ?>"><?= h(TICKET_STATUS[$t['status']]) ?></span><div class="grow"><a href="/tickets/<?= (int)$t['id'] ?>"><?= h($t['subject']) ?></a><span class="meta"><?= h($t['number']) ?> · <?= h(ago($t['created_at'])) ?></span></div></li>
+      <li><span class="pill <?= h($t['status']) ?>"><?= h(TICKET_STATUS[$t['status']]) ?></span><div class="grow"><a href="/tickets/<?= (int)$t['id'] ?>"><?= h($t['subject']) ?></a><span class="meta"><?= division_tag($t) ?> <?= h($t['number']) ?> · <?= h(ago($t['created_at'])) ?></span></div></li>
     <?php endforeach; ?></ul><?php endif; ?>
   </div>
 </div>

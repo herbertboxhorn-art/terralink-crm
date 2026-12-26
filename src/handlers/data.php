@@ -13,7 +13,7 @@ function export_defs(): array {
             FROM contacts ct LEFT JOIN companies c ON c.id = ct.company_id ORDER BY c.name, ct.last_name, ct.first_name"],
         'deals' => ['Deals', "SELECT d.id AS ID, d.title AS Deal, c.name AS Company, TRIM(CONCAT(IFNULL(ct.first_name,''), ' ', IFNULL(ct.last_name,''))) AS Contact,
             d.service AS Service, d.stage AS Stage, d.value AS Value, d.source AS Source, u.name AS Owner, d.expected_close AS `Expected close`,
-            d.lost_reason AS `Lost reason`, d.created_at AS Created
+            d.lost_reason AS `Lost reason`, d.created_at AS Created, IF(d.division = 'web', 'Web', 'IT') AS `IT or Web`
             FROM deals d LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts ct ON ct.id = d.contact_id LEFT JOIN users u ON u.id = d.owner_id ORDER BY d.id"],
         'sites' => ['Sites', "SELECT s.id AS ID, c.name AS Company, s.name AS Site, s.address AS Address, s.town AS Town, s.latitude AS Latitude, s.longitude AS Longitude,
             s.connectivity AS Connectivity, s.access_notes AS `Access notes` FROM sites s JOIN companies c ON c.id = s.company_id ORDER BY c.name, s.name"],
@@ -30,13 +30,15 @@ function export_defs(): array {
             i.terms_days AS `Terms (days)`, i.subtotal AS Subtotal, i.gst AS GST, i.pst AS PST, i.total AS Total, i.paid_on AS `Paid on`, i.paid_method AS `Paid by`, i.bill_to_email AS `Billed to`
             FROM invoices i JOIN companies c ON c.id = i.company_id ORDER BY i.id"],
         'invoicelines' => ['Invoice lines', "SELECT IFNULL(i.number, CONCAT('DRAFT-', i.id)) AS Invoice, c.name AS Customer, i.issued_on AS `Invoice date`, ii.description AS Description,
-            ii.kind AS Type, ii.qty AS Qty, ii.unit AS Unit, ii.unit_price AS `Unit price`, ROUND(ii.qty * ii.unit_price, 2) AS Amount, IF(ii.pst_applies, 'yes', '') AS PST, t.number AS Ticket
+            ii.kind AS Type, ii.qty AS Qty, ii.unit AS Unit, ii.unit_price AS `Unit price`, ROUND(ii.qty * ii.unit_price, 2) AS Amount, IF(ii.pst_applies, 'yes', '') AS PST, t.number AS Ticket, IF(ii.division = 'web', 'Web', 'IT') AS `IT or Web`
             FROM invoice_items ii JOIN invoices i ON i.id = ii.invoice_id JOIN companies c ON c.id = i.company_id LEFT JOIN tickets t ON t.id = ii.ticket_id ORDER BY i.id, ii.position"],
+        'renewals' => ['Domains & hosting', "SELECT a.id AS ID, c.name AS Company, a.kind AS Type, a.name AS Name, a.provider AS Provider, a.renews_on AS `Renews on`, a.every_months AS `Every (months)`,
+            IF(a.charge_client, 'yes', 'client pays') AS `We invoice it`, a.price AS Price, IF(a.active, 'yes', '') AS Active FROM web_assets a JOIN companies c ON c.id = a.company_id ORDER BY a.renews_on"],
         'tickets' => ['Tickets', "SELECT t.number AS Ticket, t.subject AS Subject, c.name AS Company, s.name AS Site, t.priority AS Priority, t.status AS Status,
-            u.name AS Assigned, t.minutes_spent AS Minutes, t.created_at AS Opened, t.first_response_at AS `First response`, t.closed_at AS Closed
+            u.name AS Assigned, t.minutes_spent AS Minutes, t.created_at AS Opened, t.first_response_at AS `First response`, t.closed_at AS Closed, IF(t.division = 'web', 'Web', 'IT') AS `IT or Web`
             FROM tickets t JOIN companies c ON c.id = t.company_id LEFT JOIN sites s ON s.id = t.site_id LEFT JOIN users u ON u.id = t.assigned_to ORDER BY t.id"],
         'quotes' => ['Quotes', "SELECT q.number AS Quote, q.title AS Title, c.name AS Company, q.status AS Status, q.issued_on AS Issued, q.valid_until AS `Valid until`,
-            (SELECT ROUND(SUM(i.qty * i.unit_price), 2) FROM quote_items i WHERE i.quote_id = q.id) AS `Subtotal`, u.name AS `Prepared by`
+            (SELECT ROUND(SUM(i.qty * i.unit_price), 2) FROM quote_items i WHERE i.quote_id = q.id) AS `Subtotal`, u.name AS `Prepared by`, IF(q.division = 'web', 'Web', 'IT') AS `IT or Web`
             FROM quotes q JOIN companies c ON c.id = q.company_id LEFT JOIN users u ON u.id = q.created_by ORDER BY q.id"],
     ];
 }
@@ -64,7 +66,7 @@ function h_data(): void {
     require_role('admin');
     $counts = [];
     $tables = ['companies' => 'companies', 'contacts' => 'contacts', 'deals' => 'deals', 'sites' => 'sites', 'equipment' => 'equipment',
-               'consumables' => 'consumables', 'catalog' => 'catalog_items', 'tickets' => 'tickets', 'quotes' => 'quotes', 'invoices' => 'invoices', 'invoicelines' => 'invoice_items'];
+               'consumables' => 'consumables', 'catalog' => 'catalog_items', 'tickets' => 'tickets', 'quotes' => 'quotes', 'invoices' => 'invoices', 'invoicelines' => 'invoice_items', 'renewals' => 'web_assets'];
     foreach ($tables as $k => $t) $counts[$k] = (int)val("SELECT COUNT(*) FROM `$t`");
     view('data', ['title' => 'Import & export', 'defs' => export_defs(), 'counts' => $counts,
         'files' => one('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM files'),

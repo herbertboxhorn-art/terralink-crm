@@ -3,13 +3,13 @@
   <div>
     <a class="crumb" href="/quotes">← Quotes</a>
     <h1><?= h($qt['title']) ?></h1>
-    <div class="sub"><span class="mono"><?= h($qt['number']) ?></span><span class="pill <?= h($qt['status']) ?>"><?= h(QUOTE_STATUS[$qt['status']]) ?></span>
+    <div class="sub"><span class="mono"><?= h($qt['number']) ?></span><span class="pill <?= h($qt['status']) ?>"><?= h(QUOTE_STATUS[$qt['status']]) ?></span> <?= division_tag($qt) ?>
       <a href="/companies/<?= (int)$qt['company_id'] ?>"><?= h($qt['company']) ?></a>
       <?php if ($qt['deal_id']): ?><a href="/deals/<?= (int)$qt['deal_id'] ?>">Deal: <?= h($qt['deal']) ?></a><?php endif; ?>
       <?php if (!empty($qt['client_decision_by'])): ?><span><?= h(QUOTE_STATUS[$qt['status']] ?? '') ?> by <b><?= h($qt['client_decision_by']) ?></b> in the client portal, <?= h(fdate($qt['client_decision_at'], 'M j, Y g:i a')) ?> <span class="pubtag">Client portal</span></span><?php endif; ?></div>
   </div>
   <div class="actions">
-    <a class="btn primary" href="/quotes/<?= $id ?>/email"><svg class="i"><use href="/assets/icons.svg#send"/></svg>Email to client</a>
+    <a class="btn primary" href="/quotes/<?= $id ?>/email"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#send"/></svg>Email to client</a>
     <a class="btn" href="/quotes/<?= $id ?>/pdf" target="_blank">PDF</a>
     <a class="btn" href="/quotes/<?= $id ?>/edit">Edit</a>
     <form method="post" action="/quotes/<?= $id ?>/duplicate"><?= csrf_field() ?><button class="btn" type="submit">Copy as revision</button></form>
@@ -20,6 +20,7 @@
   <form method="post" action="/quotes/<?= $id ?>/status" class="stagebar"><?= csrf_field() ?>
     <?php foreach (QUOTE_STATUS as $k => $l): ?><button type="submit" name="status" value="<?= $k ?>"<?= $qt['status'] === $k ? ' class="on"' : '' ?>><?= h($l) ?></button><?php endforeach; ?>
   </form>
+  <?php if ($wt = web_payment_terms($qt, $tot)): ?><p class="muted" style="font-size:13px;margin:10px 0 0"><?= h($wt) ?> The client sees this on the quote. Accepting it makes the deposit invoice draft.</p><?php endif; ?>
   <?php if ($qt['deal_id']): ?><p class="muted" style="font-size:13px;margin:10px 0 0">Marking it Accepted moves the linked deal to Won; Declined moves it to Lost.</p><?php endif; ?>
 </div>
 

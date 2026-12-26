@@ -16,7 +16,7 @@
     <tbody><?php foreach ($rows as $r): ?>
       <tr>
         <?php if ($tab === 'ready'): ?><td><input type="checkbox" name="ids[]" value="<?= (int)$r['id'] ?>" aria-label="Select <?= h($r['number']) ?>"<?= $r['unbilled'] ? '' : ' checked' ?>></td><?php endif; ?>
-        <td><a class="row" href="/tickets/<?= (int)$r['id'] ?>#charges"><span class="mono"><?= h($r['number']) ?></span> <?= h($r['subject']) ?></a>
+        <td><a class="row" href="/tickets/<?= (int)$r['id'] ?>#charges"><span class="mono"><?= h($r['number']) ?></span> <?= h($r['subject']) ?></a> <?= division_tag($r) ?>
           <?php if ($r['unbilled']): ?><br><span class="sla sla-soon"><?= h(dur($r['unbilled'])) ?> logged time not billed</span><?php endif; ?></td>
         <td><a href="/companies/<?= (int)$r['company_id'] ?>"><?= h($r['company']) ?></a><?= $r['site'] ? '<br><span class="muted">' . h($r['site']) . '</span>' : '' ?></td>
         <td data-l="<?= $tab === 'ready' ? 'Closed' : 'Billed' ?>"><?= h(fdate($tab === 'ready' ? $r['closed_at'] : $r['billed_at'], 'M j, Y')) ?></td>

@@ -300,7 +300,7 @@ function p_home(): void {
         $d['waiting'] = (int)val("SELECT COUNT(*) FROM tickets t WHERE $w AND t.status = 'waiting'", $p);
         $d['recent'] = all("SELECT t.*, s.name site FROM tickets t LEFT JOIN sites s ON s.id = t.site_id WHERE $w ORDER BY t.status = 'closed', t.updated_at DESC LIMIT 6", $p);
     }
-    if (portal_can('perm_plans')) $d['nextVisit'] = one('SELECT sp.*, s.name site FROM service_plans sp LEFT JOIN sites s ON s.id = sp.site_id WHERE sp.company_id = ? AND sp.active = 1' . portal_site_sql($pu, 'sp.site_id') . ' ORDER BY sp.next_due LIMIT 1', [$cid]);
+    if (portal_can('perm_plans')) $d['nextVisit'] = one('SELECT sp.*, s.name site FROM service_plans sp LEFT JOIN sites s ON s.id = sp.site_id WHERE sp.company_id = ? AND sp.active = 1' . portal_site_sql($pu, 'sp.site_id') . ' AND sp.bill_only = 0 ORDER BY sp.next_due LIMIT 1', [$cid]);
     if (portal_can('perm_quotes')) $d['quotesWaiting'] = (int)val("SELECT COUNT(*) FROM quotes WHERE company_id = ? AND status = 'sent' AND (valid_until IS NULL OR valid_until >= CURDATE())", [$cid]);
     if (portal_can('perm_invoices')) {
         $d['owing'] = (float)val("SELECT COALESCE(SUM(total),0) FROM invoices WHERE company_id = ? AND status IN ('approved','sent')", [$cid]);
@@ -339,24 +339,27 @@ function p_ticket_new(): void {
     $sites = all('SELECT id, name FROM sites WHERE company_id = ?' . portal_site_sql($pu, 'id') . ' ORDER BY name', [$cid]);
     $allowed = array_map('intval', array_column($sites, 'id'));
     $row = ['subject' => (string)get('subject', ''), 'site_id' => int_or_null(get('site')), 'equipment_id' => int_or_null(get('equipment')), 'priority' => 'normal', 'description' => ''];
+    // Clients with website work choose what it's about; everyone else never sees the question
+    $kinds = company_divisions($cid); $askWeb = in_array('web', $kinds, true);
+    $row['division'] = $askWeb && $kinds === ['web'] ? 'web' : 'it';
     $errors = [];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $row = ['subject' => mb_substr((string)post('subject', ''), 0, 190), 'site_id' => int_or_null(post('site_id')), 'equipment_id' => int_or_null(post('equipment_id')),
-                'priority' => (string)post('priority', 'normal'), 'description' => (string)post('description', '')];
+                'priority' => (string)post('priority', 'normal'), 'description' => (string)post('description', ''), 'division' => $askWeb ? division_key(post('division'), $row['division']) : 'it'];
         if ($row['subject'] === '') $errors['subject'] = 'Tell us in a few words what\'s wrong';
         if ($row['description'] === '') $errors['description'] = 'Required';
         if (!isset(TICKET_PRIORITY[$row['priority']])) $row['priority'] = 'normal';
         if ($row['site_id'] && !in_array($row['site_id'], $allowed, true)) $row['site_id'] = null;
         if ($row['equipment_id']) {
             $eq = one('SELECT e.site_id FROM equipment e JOIN sites s ON s.id = e.site_id WHERE e.id = ? AND s.company_id = ?' . portal_site_sql($pu, 's.id'), [$row['equipment_id'], $cid]);
-            if (!$eq) $row['equipment_id'] = null; else $row['site_id'] ??= (int)$eq['site_id'];
+            if (!$eq) $row['equipment_id'] = null; else { $row['site_id'] ??= (int)$eq['site_id']; $row['division'] = 'it'; }
         }
         if (!$errors) {
             $num = next_number('ticket');
             $assignee = int_or_null(setting('portal_assignee')) ;
             if ($assignee && !val('SELECT id FROM users WHERE id = ? AND active = 1', [$assignee])) $assignee = null;
-            q('INSERT INTO tickets (number, company_id, site_id, contact_id, equipment_id, subject, description, priority, status, assigned_to, portal_user_id, client_waiting_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,NOW())',
-              [$num, $cid, $row['site_id'], $pu['contact_id'], $row['equipment_id'], $row['subject'], $row['description'], $row['priority'], 'open', $assignee, pu_id()]);
+            q('INSERT INTO tickets (number, company_id, site_id, contact_id, equipment_id, subject, description, priority, status, assigned_to, portal_user_id, division, client_waiting_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,NOW())',
+              [$num, $cid, $row['site_id'], $pu['contact_id'], $row['equipment_id'], $row['subject'], $row['description'], $row['priority'], 'open', $assignee, pu_id(), $row['division']]);
             $id = (int)db()->lastInsertId();
             p_log('system', 'ticket', $id, "Ticket $num opened in the client portal by {$pu['name']}: {$row['subject']}");
             $n = 0;
@@ -373,7 +376,7 @@ function p_ticket_new(): void {
                     . '<p><b>' . h($row['subject']) . '</b><br>Priority: ' . h(TICKET_PRIORITY[$row['priority']]) . ($site ? ' · Site: ' . h($site) : '') . ($n ? " · $n file" . ($n === 1 ? '' : 's') : '') . '</p>'
                     . '<blockquote style="margin:12px 0;padding:10px 14px;background:#f3f5f7;border-left:3px solid #FF7A1A;white-space:pre-wrap">' . h($row['description']) . '</blockquote>'
                     . mail_button(app_url("/tickets/$id"), 'Open in the CRM')];
-            $staff[] = ['to' => $pu['email'], 'subject' => "We got your request: $num {$row['subject']}",
+            $staff[] = ['to' => $pu['email'], 'brand' => $row['division'], 'subject' => "We got your request: $num {$row['subject']}",
                 'html' => '<p>Hi ' . h(explode(' ', $pu['name'])[0]) . ',</p><p>Thanks, your ticket <b>' . h($num) . '</b> is in. We\'ll reply in the portal and by email.</p>'
                     . '<p>For anything urgent, call us at <b>' . h(setting('company_phone')) . '</b>.</p>' . mail_button(portal_url("/tickets/$id"), 'View your ticket')];
             mail_send($staff);
@@ -382,7 +385,7 @@ function p_ticket_new(): void {
         }
     }
     $equip = $row['equipment_id'] ? one('SELECT e.* FROM equipment e JOIN sites s ON s.id = e.site_id WHERE e.id = ? AND s.company_id = ?' . portal_site_sql($pu, 's.id'), [$row['equipment_id'], $cid]) : null;
-    pview('ticket_new', ['title' => 'New ticket', 'row' => $row, 'errors' => $errors, 'sites' => $sites, 'equip' => $equip]);
+    pview('ticket_new', ['title' => 'New ticket', 'row' => $row, 'errors' => $errors, 'sites' => $sites, 'equip' => $equip, 'askWeb' => $askWeb]);
 }
 
 /** Client-visible conversation: description, public replies (both ways) and status changes */
@@ -522,8 +525,9 @@ function p_quote_decide(int $id): void {
     mail_send(array_map(fn($e) => ['to' => $e, 'reply_to' => $pu['email'], 'subject' => "Quote {$qt['number']} $verb by {$pu['company']}",
         'html' => '<p><b>' . h($pu['name']) . '</b> (' . h($pu['company']) . ') <b>' . $verb . '</b> quote <b>' . h($qt['number']) . '</b> — ' . h($qt['title']) . ' (' . h(money($tot['total'])) . ' incl. tax) in the client portal.</p>'
             . ($reason !== '' ? '<blockquote style="margin:12px 0;padding:10px 14px;background:#f3f5f7;border-left:3px solid #FF7A1A;white-space:pre-wrap">' . h($reason) . '</blockquote>' : '')
+            . ($st === 'accepted' && $qt['division'] === 'web' ? '<p>The 50% deposit invoice is ready as a draft. Check it under Invoices and approve it.</p>' : '')
             . mail_button(app_url("/quotes/$id"), 'Open the quote')], $to));
-    flash($st === 'accepted' ? 'Thank you! Quote accepted. We\'ll be in touch to schedule the work.' : 'Quote declined. Thanks for letting us know.');
+    flash($st === 'accepted' ? 'Thank you! Quote accepted. ' . ($qt['division'] === 'web' ? 'The deposit invoice follows by email, and then we start.' : 'We\'ll be in touch to schedule the work.') : 'Quote declined. Thanks for letting us know.');
     redirect("/quotes/$id");
 }
 

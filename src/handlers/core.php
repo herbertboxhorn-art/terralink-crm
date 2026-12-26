@@ -5,21 +5,21 @@ function h_dashboard(): void {
     $data = [
         'title'        => 'Dashboard',
         'myTasks'      => all('SELECT t.*, c.name company FROM tasks t LEFT JOIN companies c ON c.id = t.company_id
-                               WHERE t.done_at IS NULL AND t.assigned_to = ? ORDER BY t.due_date IS NULL, t.due_date LIMIT 12', [$me]),
-        'myTaskCount'  => (int)val('SELECT COUNT(*) FROM tasks WHERE done_at IS NULL AND assigned_to = ?', [$me]),
+                               WHERE t.done_at IS NULL AND t.assigned_to = ?' . division_and('t') . ' ORDER BY t.due_date IS NULL, t.due_date LIMIT 12', [$me]),
+        'myTaskCount'  => (int)val('SELECT COUNT(*) FROM tasks WHERE done_at IS NULL AND assigned_to = ?' . division_and(), [$me]),
         'openTickets'  => all("SELECT t.*, c.name company, u.name assignee FROM tickets t JOIN companies c ON c.id = t.company_id LEFT JOIN users u ON u.id = t.assigned_to
-                               WHERE t.status <> 'closed' ORDER BY FIELD(t.priority,'urgent','high','normal','low'), t.created_at LIMIT 10"),
-        'pipeline'     => array_column(all("SELECT stage, COUNT(*) n, COALESCE(SUM(value),0) v FROM deals GROUP BY stage"), null, 'stage'),
+                               WHERE t.status <> 'closed'" . division_and('t') . " ORDER BY FIELD(t.priority,'urgent','high','normal','low'), t.created_at LIMIT 10"),
+        'pipeline'     => array_column(all("SELECT stage, COUNT(*) n, COALESCE(SUM(value),0) v FROM deals WHERE 1=1" . division_and() . ' GROUP BY stage'), null, 'stage'),
         'newLeads'     => all("SELECT d.*, c.name company, u.name owner FROM deals d LEFT JOIN users u ON u.id = d.owner_id LEFT JOIN companies c ON c.id = d.company_id
-                               WHERE d.stage = 'new' ORDER BY d.created_at DESC LIMIT 6"),
-        'warranty'     => all("SELECT e.*, s.name site, c.name company, c.id company_id FROM equipment e
+                               WHERE d.stage = 'new'" . division_and('d') . " ORDER BY d.created_at DESC LIMIT 6"),
+        'warranty'     => division_view() === 'web' ? [] : all("SELECT e.*, s.name site, c.name company, c.id company_id FROM equipment e
                                JOIN sites s ON s.id = e.site_id JOIN companies c ON c.id = s.company_id
                                WHERE e.status = 'active' AND e.warranty_until BETWEEN CURDATE() AND CURDATE() + INTERVAL 60 DAY
                                ORDER BY e.warranty_until LIMIT 8"),
-        'slaOverdue'   => (int)val('SELECT COUNT(*) FROM tickets t WHERE ' . sla_overdue_sql('t')),
-        'clientWaiting' => (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed' AND client_waiting_at IS NOT NULL"),
-        'overdueCount' => (int)val('SELECT COUNT(*) FROM tasks WHERE done_at IS NULL AND due_date < CURDATE() AND assigned_to = ?', [$me]),
-        'lowStock'     => all('SELECT id, name, unit, qty_on_hand, reorder_level FROM consumables WHERE active = 1 AND reorder_level IS NOT NULL AND qty_on_hand <= reorder_level ORDER BY name LIMIT 8'),
+        'slaOverdue'   => (int)val('SELECT COUNT(*) FROM tickets t WHERE ' . sla_overdue_sql('t') . division_and('t')),
+        'clientWaiting' => (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed' AND client_waiting_at IS NOT NULL" . division_and()),
+        'overdueCount' => (int)val('SELECT COUNT(*) FROM tasks WHERE done_at IS NULL AND due_date < CURDATE() AND assigned_to = ?' . division_and(), [$me]),
+        'lowStock'     => division_view() === 'web' ? [] : all('SELECT id, name, unit, qty_on_hand, reorder_level FROM consumables WHERE active = 1 AND reorder_level IS NOT NULL AND qty_on_hand <= reorder_level ORDER BY name LIMIT 8'),
         'travelUnset'  => (float)setting('travel_rate_per_km', '0') <= 0 && is_role('admin'),
     ];
     view('dashboard', $data);
@@ -52,11 +52,11 @@ function h_search(): void {
         $res['companies'] = all('SELECT id, name, town, industry FROM companies WHERE name LIKE ? OR town LIKE ? OR phone LIKE ? ORDER BY name LIMIT 20', [$like, $like, $like]);
         $res['contacts']  = all("SELECT ct.*, c.name company FROM contacts ct LEFT JOIN companies c ON c.id = ct.company_id
                                  WHERE CONCAT_WS(' ', ct.first_name, ct.last_name) LIKE ? OR ct.email LIKE ? OR ct.phone LIKE ? OR ct.mobile LIKE ? LIMIT 20", [$like, $like, $like, $like]);
-        $res['deals']     = all('SELECT d.id, d.title, d.stage, c.name company FROM deals d LEFT JOIN companies c ON c.id = d.company_id WHERE d.title LIKE ? LIMIT 20', [$like]);
-        $res['tickets']   = all('SELECT t.id, t.number, t.subject, t.status, c.name company FROM tickets t JOIN companies c ON c.id = t.company_id WHERE t.subject LIKE ? OR t.number LIKE ? LIMIT 20', [$like, $like]);
+        $res['deals']     = all('SELECT d.id, d.title, d.stage, d.division, c.name company FROM deals d LEFT JOIN companies c ON c.id = d.company_id WHERE d.title LIKE ? LIMIT 20', [$like]);
+        $res['tickets']   = all('SELECT t.id, t.number, t.subject, t.status, t.division, c.name company FROM tickets t JOIN companies c ON c.id = t.company_id WHERE t.subject LIKE ? OR t.number LIKE ? LIMIT 20', [$like, $like]);
         $res['equipment'] = all('SELECT e.*, s.name site, s.id site_id, c.name company FROM equipment e LEFT JOIN sites s ON s.id = e.site_id LEFT JOIN companies c ON c.id = s.company_id
                                  WHERE e.serial LIKE ? OR e.mac LIKE ? OR e.ip_address LIKE ? OR e.model LIKE ? OR e.phone_number LIKE ? LIMIT 20', [$like, $like, $like, $like, $like]);
-        if (!is_role('tech')) $res['quotes'] = all('SELECT q.id, q.number, q.title, q.status, c.name company FROM quotes q JOIN companies c ON c.id = q.company_id WHERE q.number LIKE ? OR q.title LIKE ? LIMIT 20', [$like, $like]);
+        if (!is_role('tech')) $res['quotes'] = all('SELECT q.id, q.number, q.title, q.status, q.division, c.name company FROM quotes q JOIN companies c ON c.id = q.company_id WHERE q.number LIKE ? OR q.title LIKE ? LIMIT 20', [$like, $like]);
     }
     view('search', ['title' => 'Search', 'term' => $term, 'res' => $res]);
 }

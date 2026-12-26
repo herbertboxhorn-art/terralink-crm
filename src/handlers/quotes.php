@@ -15,7 +15,7 @@ function quote_totals(array $items, float $gst, float $pst): array {
 function h_quotes(): void {
     require_role('admin', 'sales');
     $f = (string)get('f', '');
-    $w = isset(QUOTE_STATUS[$f]) ? 'WHERE q.status = ' . db()->quote($f) : '';
+    $w = 'WHERE 1=1' . (isset(QUOTE_STATUS[$f]) ? ' AND q.status = ' . db()->quote($f) : '') . division_and('q');
     $rows = all("SELECT q.*, c.name company,
                    (SELECT COALESCE(SUM(qty*unit_price),0) FROM quote_items qi WHERE qi.quote_id = q.id) subtotal
                  FROM quotes q JOIN companies c ON c.id = q.company_id $w ORDER BY q.issued_on DESC, q.id DESC LIMIT 300");
@@ -49,12 +49,12 @@ function h_quote_form(int $id = 0): void {
     $row = $id ? one('SELECT * FROM quotes WHERE id = ?', [$id]) : [
         'company_id' => int_or_null(get('company_id')), 'deal_id' => int_or_null(get('deal_id')),
         'issued_on' => date('Y-m-d'), 'valid_until' => date('Y-m-d', strtotime("+$validDays days")),
-        'gst_rate' => '5', 'pst_rate' => '7'];
+        'gst_rate' => '5', 'pst_rate' => '7', 'division' => division_key(get('division'), company_default_division(int_or_null(get('company_id'))))];
     if ($id && !$row) not_found();
     if (!$id && $row['deal_id'] && !$row['company_id']) $row['company_id'] = entity_company('deal', (int)$row['deal_id']);
     if (!$id && $row['deal_id']) {
-        $d = one('SELECT title, contact_id FROM deals WHERE id = ?', [$row['deal_id']]);
-        if ($d) { $row['title'] = $d['title']; $row['contact_id'] = $d['contact_id']; }
+        $d = one('SELECT title, contact_id, division FROM deals WHERE id = ?', [$row['deal_id']]);
+        if ($d) { $row['title'] = $d['title']; $row['contact_id'] = $d['contact_id']; $row['division'] = $d['division']; }
     }
     foreach (['gst_rate', 'pst_rate'] as $k) if (isset($row[$k])) $row[$k] = (string)(float)$row[$k];
     $items = $id ? all('SELECT * FROM quote_items WHERE quote_id = ? ORDER BY position, id', [$id]) : [];
@@ -63,6 +63,7 @@ function h_quote_form(int $id = 0): void {
     $errors = [];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         [$vals, $errors] = collect_fields($def);
+        if ($vals['deal_id']) $vals['division'] = division_key(val('SELECT division FROM deals WHERE id = ?', [$vals['deal_id']]));
         $items = read_items();
         if (!$items) $errors['_items'] = 'Add at least one line item.';
         if (!$errors) {
@@ -143,7 +144,9 @@ function h_quote_email(int $id): void {
     require_role('admin', 'sales');
     [$qt, $items, $tot] = load_quote($id);
     $first = $qt['first_name'] ?: 'there';
-    $co = setting('company_name', 'TerraLink Systems');
+    $b = brand($qt['division']);
+    $co = $b['name'];
+    $reply = $b['key'] === 'web' ? $b['email'] : user()['email'];   // web clients answer to the shared web inbox
     $v = ['to' => $qt['ct_email'] ?: ($qt['c_email'] ?? ''), 'cc_me' => '1',
           'subject' => "Quote {$qt['number']} from $co: {$qt['title']}",
           'message' => "Hi $first,\n\nThanks for the chance to quote on this. Your quote {$qt['number']} for \"{$qt['title']}\" is attached as a PDF. The total is " . money($tot['total']) . ' CAD'
@@ -165,8 +168,8 @@ function h_quote_email(int $id): void {
                 $html .= mail_button(portal_url("/quotes/$id"), 'Review & accept online') . '<p style="color:#7a8a97;font-size:13px">Uses your ' . h(setting('company_name', 'TerraLink')) . ' client portal login.</p>';
             $att = ['name' => $fname, 'mime' => 'application/pdf', 'data' => $bytes];
             $msgs = [];
-            foreach ($to as $a) $msgs[] = ['to' => $a, 'subject' => $v['subject'], 'html' => $html, 'reply_to' => user()['email'], 'attachment' => $att];
-            if ($v['cc_me']) $msgs[] = ['to' => user()['email'], 'subject' => '[Copy] ' . $v['subject'], 'html' => '<p style="color:#7a8a97">Copy of what was sent to ' . h(implode(', ', $to)) . ':</p>' . $html, 'reply_to' => user()['email'], 'attachment' => $att];
+            foreach ($to as $a) $msgs[] = ['to' => $a, 'subject' => $v['subject'], 'html' => $html, 'reply_to' => $reply, 'brand' => $b['key'], 'attachment' => $att];
+            if ($v['cc_me']) $msgs[] = ['to' => user()['email'], 'subject' => '[Copy] ' . $v['subject'], 'html' => '<p style="color:#7a8a97">Copy of what was sent to ' . h(implode(', ', $to)) . ':</p>' . $html, 'reply_to' => $reply, 'brand' => $b['key'], 'attachment' => $att];
             if (mail_send($msgs)) {
                 log_activity('email', 'quote', $id, 'Quote emailed to ' . implode(', ', $to) . ' (' . $fname . ')', (int)$qt['company_id']);
                 if ($qt['status'] === 'draft') {
@@ -180,7 +183,7 @@ function h_quote_email(int $id): void {
             flash('The email could not be sent. See Settings → Recent emails for the reason.', 'bad');
         }
     }
-    view('quote_email', ['title' => 'Email ' . $qt['number'], 'qt' => $qt, 'tot' => $tot, 'v' => $v, 'errors' => $errors]);
+    view('quote_email', ['title' => 'Email ' . $qt['number'], 'qt' => $qt, 'tot' => $tot, 'v' => $v, 'errors' => $errors, 'reply' => $reply]);
 }
 
 function h_quote_status(int $id): void {
@@ -208,6 +211,12 @@ function quote_set_status(array $qt, string $st, ?array $client = null): string 
     $stockMsg = '';
     if (in_array($st, ['declined', 'expired'], true) && quote_release($id, 'quote ' . strtolower(QUOTE_STATUS[$st]))) $stockMsg = ' Its reserved stock was released.';
     if ($st === 'accepted' && quote_stock($id)) $stockMsg = ' ' . quote_reserve($id);
+    // An accepted web quote always has a deal, because the build and its billing hang on it
+    if ($st === 'accepted' && ($qt['division'] ?? 'it') === 'web' && !$qt['deal_id']) {
+        q("INSERT INTO deals (company_id, contact_id, title, service, stage, source, owner_id, division) VALUES (?,?,?,?,'quoted','other',?,'web')", [$qt['company_id'], $qt['contact_id'], $qt['title'], WEB_SERVICE, $qt['created_by']]);
+        $qt['deal_id'] = (int)db()->lastInsertId();
+        q('UPDATE quotes SET deal_id = ? WHERE id = ?', [$qt['deal_id'], $id]);
+    }
     // Accepted/declined quote moves its deal to won/lost
     if ($qt['deal_id'] && in_array($st, ['accepted', 'declined'], true)) {
         $new = $st === 'accepted' ? 'won' : 'lost';
@@ -219,7 +228,8 @@ function quote_set_status(array $qt, string $st, ?array $client = null): string 
             $logQ('stage', 'deal', (int)$qt['deal_id'], STAGES[$deal['stage']] . ' → ' . STAGES[$new] . " (via quote {$qt['number']}$via)");
         }
     }
-    return 'Quote marked ' . strtolower(QUOTE_STATUS[$st]) . '.' . $stockMsg;
+    $web = $qt['deal_id'] && ($qt['division'] ?? 'it') === 'web' ? web_deal_sync((int)$qt['deal_id'], $st === 'accepted') : '';
+    return 'Quote marked ' . strtolower(QUOTE_STATUS[$st]) . '.' . $stockMsg . ($web ? " $web" : '');
 }
 
 function h_quote_duplicate(int $id): void {
@@ -227,9 +237,9 @@ function h_quote_duplicate(int $id): void {
     [$qt, $items] = load_quote($id);
     $validDays = (int)setting('quote_valid_days', '30');
     $num = next_number('quote');
-    q('INSERT INTO quotes (number, company_id, contact_id, deal_id, title, status, issued_on, valid_until, gst_rate, pst_rate, notes, created_by)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [$num, $qt['company_id'], $qt['contact_id'], $qt['deal_id'], $qt['title'] . ' (rev)', 'draft',
-       date('Y-m-d'), date('Y-m-d', strtotime("+$validDays days")), $qt['gst_rate'], $qt['pst_rate'], $qt['notes'], uid()]);
+    q('INSERT INTO quotes (number, company_id, contact_id, deal_id, title, status, issued_on, valid_until, gst_rate, pst_rate, notes, created_by, division)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', [$num, $qt['company_id'], $qt['contact_id'], $qt['deal_id'], $qt['title'] . ' (rev)', 'draft',
+       date('Y-m-d'), date('Y-m-d', strtotime("+$validDays days")), $qt['gst_rate'], $qt['pst_rate'], $qt['notes'], uid(), $qt['division']]);
     $nid = (int)db()->lastInsertId();
     foreach ($items as $it) {
         q('INSERT INTO quote_items (quote_id, catalog_id, position, kind, description, qty, unit, unit_price, pst_applies) VALUES (?,?,?,?,?,?,?,?,?)',

@@ -1,4 +1,4 @@
-# TerraLink CRM v1.5.0
+# TerraLink CRM
 
 A self-hosted CRM for TerraLink Systems, built with PHP 8.3 and MySQL 8.4 in the Backcountry Pro look. It runs on desktop and on phones in the field.
 
@@ -28,16 +28,25 @@ This runs on Hostinger **web hosting** (account `u300896537`) as the site **crm.
 
 The Docker files (`docker-compose.yaml`, `Dockerfile`) are kept for running it on your own computer or a VPS.
 
+## 2b. Test copy
+crm-test.terralinksystems.com and portal-test.terralinksystems.com run the `hosting-test` branch with their own database, keys and `crm-config.php`. That config sets `'TEST_SITE' => '1'`, which:
+- marks every page TEST and tells search engines to stay away
+- puts every email in the test inbox (`/test`, admins only) instead of sending it
+- refuses to connect unless the database name contains `test`
+- adds a "Load fresh demo data" button that empties the test database and fills it with made-up customers
+
+The live config must never set `TEST_SITE`.
+
 ## 3. Website leads via n8n
 
 The endpoint is `POST https://crm.terralinksystems.com/api/leads`.
 
 - **Header:** `X-CRM-Key: <key>`. Admins can see the key under **Settings → Website leads API**. Store it in n8n as a Header Auth credential.
-- **Body (JSON):** the same fields the website form already sends: `name`, `business`, `phone`, `email`, `message`, `page`.
+- **Body (JSON):** `name`, `business` (company name), `website` (web address, optional), `phone`, `email`, `message`, `page`. A web address sent as `business` is still recognized and saved as the website.
 
 What it does:
-- Matches an existing contact by email or phone, otherwise creates the company and contact.
-- Creates a **New** deal with source *Website*, and guesses the service from the page URL.
+- Always creates a new company and contact, with a "possible duplicate" note when the email, phone or name matches an existing client. A public form never writes into real records.
+- Creates a **New** deal with source *Website*. A `page` on `https://terralinkweb.ca/` makes it a Web lead with service *Websites*; for any other page it's an IT lead and the service is guessed from the page and message.
 - Logs the activity and adds a "Call back" task for today.
 - Ignores the same person resubmitting within 10 minutes and returns the existing deal.
 

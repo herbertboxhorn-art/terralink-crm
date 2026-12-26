@@ -8,6 +8,7 @@ function h_pipeline(): void {
     if ($service !== '' && in_array($service, SERVICES, true)) { $w[] = 'd.service = ?'; $p[] = $service; }
     // Won/lost columns only show the last 90 days so the board stays readable
     $w[] = "(d.stage NOT IN ('won','lost') OR d.stage_changed_at > NOW() - INTERVAL 90 DAY)";
+    if (division_view() !== 'all') { $w[] = 'd.division = ?'; $p[] = division_view(); }
     $rows = all('SELECT d.*, c.name company, u.name owner, u.id owner_uid FROM deals d
                  LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN users u ON u.id = d.owner_id
                  WHERE ' . implode(' AND ', $w) . ' ORDER BY d.stage_changed_at DESC', $p);
@@ -18,20 +19,22 @@ function h_pipeline(): void {
 
 function h_deal_form(int $id = 0): void {
     $row = $id ? one('SELECT * FROM deals WHERE id = ?', [$id])
-               : ['company_id' => int_or_null(get('company_id')), 'owner_id' => uid(), 'stage' => 'new'];
+               : ['company_id' => int_or_null(get('company_id')), 'owner_id' => uid(), 'stage' => 'new', 'division' => division_key(get('division'), company_default_division(int_or_null(get('company_id'))))];
     if ($id && !$row) not_found();
     $cid = int_or_null($_POST['company_id'] ?? $row['company_id'] ?? null);
     $def = entity_def('deal', ['company_id' => $cid]);
     $errors = [];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         [$vals, $errors] = collect_fields($def);
+        division_check_deal($vals, $errors);
         if (!$errors) {
             $oldStage = $row['stage'] ?? null;
             if ($id && $oldStage !== $vals['stage']) $vals['stage_changed_at'] = date('Y-m-d H:i:s');
             $newId = save_entity($def, $vals, $id ?: null);
+            if ($id && $row['division'] !== $vals['division']) division_follow('deal', $id, $vals['division']);
             if (!$id) log_activity('system', 'deal', $newId, 'Deal created: ' . $vals['title'], $vals['company_id']);
             elseif ($oldStage !== $vals['stage']) log_activity('stage', 'deal', $newId, STAGES[$oldStage] . ' → ' . STAGES[$vals['stage']] . ' (' . $vals['title'] . ')', $vals['company_id']);
-            flash($id ? 'Deal saved.' : 'Deal created.');
+            flash(trim(($id ? 'Deal saved. ' : 'Deal created. ') . web_deal_sync($newId)));
             redirect("/deals/$newId");
         }
         $row = $vals;
@@ -46,6 +49,7 @@ function h_deal_show(int $id): void {
               LEFT JOIN contacts ct ON ct.id = d.contact_id WHERE d.id = ?', [$id]);
     if (!$d) not_found();
     view('deal', [
+        'build'    => web_project($id),
         'title'    => $d['title'],
         'd'        => $d,
         'quotes'   => all('SELECT * FROM quotes WHERE deal_id = ? ORDER BY issued_on DESC', [$id]),
@@ -63,9 +67,10 @@ function h_deal_stage(int $id): void {
     if ($stage !== $d['stage']) {
         q('UPDATE deals SET stage = ?, stage_changed_at = NOW() WHERE id = ?', [$stage, $id]);
         log_activity('stage', 'deal', $id, STAGES[$d['stage']] . ' → ' . STAGES[$stage] . ' (' . $d['title'] . ')', $d['company_id'] ? (int)$d['company_id'] : null);
+        $web = web_deal_sync($id);
     }
     if (($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json') json_out(['ok' => true]);
-    flash('Stage updated.');
+    flash(trim('Stage updated. ' . ($web ?? '')));
     redirect("/deals/$id");
 }
 
@@ -134,7 +139,7 @@ function h_tasks(): void {
     $rows = all("SELECT t.*, u.name assignee, u.id assignee_uid, c.name company, d.title deal, tk.number ticket
                  FROM tasks t LEFT JOIN users u ON u.id = t.assigned_to LEFT JOIN companies c ON c.id = t.company_id
                  LEFT JOIN deals d ON d.id = t.deal_id LEFT JOIN tickets tk ON tk.id = t.ticket_id
-                 WHERE $w ORDER BY $order LIMIT 300");
+                 WHERE $w" . division_and('t') . " ORDER BY $order LIMIT 300");
     view('tasks', ['title' => 'Tasks', 'rows' => $rows, 'f' => $f]);
 }
 
@@ -150,9 +155,11 @@ function h_task_add(): void {
             ?? ($ticket ? entity_company('ticket', $ticket) : null);
         $due = str_or_null(post('due_date'));
         if ($due && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $due)) $due = null;
-        q('INSERT INTO tasks (title, notes, due_date, assigned_to, created_by, company_id, deal_id, ticket_id) VALUES (?,?,?,?,?,?,?,?)', [
+        // A task on a deal or ticket always has that record's label
+        $division = $deal ? val('SELECT division FROM deals WHERE id = ?', [$deal]) : ($ticket ? val('SELECT division FROM tickets WHERE id = ?', [$ticket]) : post('division'));
+        q('INSERT INTO tasks (title, notes, due_date, assigned_to, created_by, company_id, deal_id, ticket_id, division) VALUES (?,?,?,?,?,?,?,?,?)', [
             $title, str_or_null(post('notes')), $due,
-            int_or_null(post('assigned_to')) ?? uid(), uid(), $company, $deal, $ticket,
+            int_or_null(post('assigned_to')) ?? uid(), uid(), $company, $deal, $ticket, division_key($division, company_default_division($company)),
         ]);
         flash('Task added.');
     }

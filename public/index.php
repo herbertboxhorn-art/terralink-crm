@@ -6,6 +6,7 @@ require __DIR__ . '/../src/bootstrap.php';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $path = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
 
+test_site_start();
 ensure_schema();
 
 // Client portal: its own hostname, session and logins
@@ -44,6 +45,7 @@ $routes = [
     ['GET', '/today', 'h_today'],
     ['POST', '/logout', 'h_logout', true],
     ['GET', '/session/ping', 'h_session_ping'],
+    ['POST', '/view', 'h_division_view'],
 
     ['GET', '/', 'h_dashboard'],
     ['GET', '/search', 'h_search'],
@@ -53,6 +55,7 @@ $routes = [
     ['GET', '/companies/(\d+)', 'h_company_show'],
     ['GET|POST', '/companies/(\d+)/edit', 'h_company_form'],
     ['POST', '/companies/(\d+)/delete', 'h_company_delete'],
+    ['GET|POST', '/companies/(\d+)/merge', 'h_company_merge'],
 
     ['GET', '/contacts', 'h_contacts'],
     ['GET|POST', '/contacts/new', 'h_contact_form'],
@@ -138,6 +141,14 @@ $routes = [
 
     ['GET', '/options/company/(\d+)', 'h_company_options'],
 
+    ['GET', '/websites', 'h_websites'],
+    ['POST', '/deals/(\d+)/build', 'h_web_build'],
+    ['POST', '/deals/(\d+)/bill', 'h_web_bill'],
+    ['GET|POST', '/renewals/new', 'h_asset_form'],
+    ['GET|POST', '/renewals/(\d+)/edit', 'h_asset_form'],
+    ['POST', '/renewals/(\d+)/renewed', 'h_asset_renewed'],
+    ['POST', '/renewals/(\d+)/delete', 'h_asset_delete'],
+
     ['GET', '/plans', 'h_plans'],
     ['GET', '/plans/templates', 'h_plan_templates'],
     ['GET|POST', '/plans/templates/new', 'h_plan_template_form'],
@@ -167,6 +178,10 @@ $routes = [
     ['POST', '/portal-users/(\d+)/delete', 'h_portal_user_delete'],
     ['POST', '/portal-users/(\d+)/2fa-reset', 'h_portal_user_2fa_reset'],
 
+    ['GET', '/test', 'h_test'],
+    ['GET', '/test/mail/([a-f0-9]{16})', 'h_test_mail'],
+    ['GET', '/test/mail/([a-f0-9]{16})/file', 'h_test_attachment'],
+    ['POST', '/test/reset', 'h_test_reset'],
     ['GET', '/errors', 'h_errors'],
     ['POST', '/errors/clear', 'h_errors_clear'],
     ['GET', '/data', 'h_data'],

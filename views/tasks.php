@@ -14,7 +14,7 @@
         <form method="post" action="/tasks/<?= (int)$t['id'] ?>/toggle"><?= csrf_field() ?><button class="btn sm" type="submit" aria-label="Toggle done"><?= $t['done_at'] ? '↺' : '✓' ?></button></form>
         <div class="grow">
           <b><?= h($t['title']) ?></b>
-          <span class="meta">
+          <span class="meta"><?= division_tag($t) ?>
             <?php if ($t['company']): ?><a href="/companies/<?= (int)$t['company_id'] ?>"><?= h($t['company']) ?></a> · <?php endif; ?>
             <?php if ($t['deal']): ?><a href="/deals/<?= (int)$t['deal_id'] ?>"><?= h($t['deal']) ?></a> · <?php endif; ?>
             <?php if ($t['ticket']): ?><a href="/tickets/<?= (int)$t['ticket_id'] ?>"><?= h($t['ticket']) ?></a> · <?php endif; ?>

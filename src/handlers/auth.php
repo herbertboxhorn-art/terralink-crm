@@ -134,7 +134,7 @@ function h_account(): void {
 function h_settings(): void {
     require_role('admin');
     $keys = ['company_name', 'company_phone', 'company_email', 'company_address', 'gst_number',
-             'travel_rate_per_km', 'quote_valid_days', 'quote_terms', 'stock_locations', 'mail_webhook_url', 'sla_urgent', 'sla_high', 'sla_normal', 'sla_low',
+             'travel_rate_per_km', 'quote_valid_days', 'quote_terms', 'web_name', 'web_email', 'web_part_of', 'web_quote_terms', 'stock_locations', 'mail_webhook_url', 'sla_urgent', 'sla_high', 'sla_normal', 'sla_low',
              'payment_email', 'eft_details', 'cc_details', 'invoice_terms_days', 'invoice_review_email', 'invoice_notes', 'invoice_reminders', 'portal_assignee', 'twofa_policy', 'portal_twofa_policy', 'idle_minutes', 'portal_idle_minutes'];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (post('test_email')) {
@@ -147,6 +147,7 @@ function h_settings(): void {
         if (isset($_POST['portal_twofa_policy']) && !isset(PORTAL_TWOFA_POLICIES[$_POST['portal_twofa_policy']])) $_POST['portal_twofa_policy'] = 'money';
         if (isset($_POST['idle_minutes'])) $_POST['idle_minutes'] = isset(IDLE_OPTIONS[(int)$_POST['idle_minutes']]) ? (string)(int)$_POST['idle_minutes'] : '60';
         if (isset($_POST['portal_idle_minutes'])) $_POST['portal_idle_minutes'] = isset(IDLE_OPTIONS[(int)$_POST['portal_idle_minutes']]) ? (string)(int)$_POST['portal_idle_minutes'] : '30';
+        if (isset($_POST['web_part_of']) && !in_array($_POST['web_part_of'], ['part of', 'a division of'], true)) $_POST['web_part_of'] = 'part of';
         if (isset($_POST['invoice_reminders'])) $_POST['invoice_reminders'] = $_POST['invoice_reminders'] === '1' ? '1' : '0';
         if (isset($_POST['portal_assignee'])) $_POST['portal_assignee'] = (string)(int_or_null($_POST['portal_assignee']) ?? '');
         if (isset($_POST['invoice_terms_days'])) $_POST['invoice_terms_days'] = (string)max(0, min(120, (int)$_POST['invoice_terms_days']));

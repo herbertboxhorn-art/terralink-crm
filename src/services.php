@@ -11,7 +11,7 @@ function mail_send(array $messages): bool {
     $url = setting('mail_webhook_url') ?: 'https://terralinksystems.app.n8n.cloud/webhook/terralink-crm-mail';
     $key = (string)(env('MAIL_WEBHOOK_KEY') ?: env('CRM_API_KEY', ''));
     $payload = ['messages' => array_map(function (array $m) {
-        $out = ['to' => $m['to'], 'subject' => $m['subject'], 'html' => mail_wrap($m['html']), 'reply_to' => $m['reply_to'] ?? setting('company_email', '')];
+        $out = ['to' => $m['to'], 'subject' => $m['subject'], 'html' => mail_wrap($m['html'], $b = brand($m['brand'] ?? 'it')), 'from_name' => $b['key'] === 'web' ? $b['name'] : '', 'reply_to' => $m['reply_to'] ?? $b['email']];
         if (!empty($m['attachment'])) {
             $out['attachment_b64'] = base64_encode($m['attachment']['data']);
             $out['attachment_name'] = $m['attachment']['name'];
@@ -20,7 +20,10 @@ function mail_send(array $messages): bool {
         return $out;
     }, $messages)];
     $err = null; $ok = false;
-    if ($url === '' || $key === '') {
+    if (is_test_site()) {
+        test_inbox_add($payload['messages']);   // test copy: never sends, whatever MAIL_MODE, the webhook URL or the keys say
+        $ok = true;
+    } elseif ($url === '' || $key === '') {
         $err = 'Email is not configured (mail webhook URL or API key missing).';
     } elseif (env('MAIL_MODE') === 'log') {
         $ok = true;   // local testing: don't send, just log
@@ -45,13 +48,15 @@ function mail_send(array $messages): bool {
 }
 
 /** Branded HTML shell for all CRM emails */
-function mail_wrap(string $inner): string {
-    $co = h(setting('company_name', 'TerraLink Systems'));
+function mail_wrap(string $inner, ?array $b = null): string {
+    $b ??= brand();
+    if ($b['key'] === 'web') $inner = str_replace('#FF7A1A', $b['accent'], $inner);
+    $co = h($b['name']);
     return '<div style="background:#F3F5F7;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">'
         . '<div style="max-width:600px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #dde3e8">'
-        . '<div style="background:#0F1A24;border-bottom:4px solid #FF7A1A;padding:16px 22px;color:#fff;font-size:18px;font-weight:bold">' . $co . '</div>'
+        . '<div style="background:' . $b['dark'] . ';border-bottom:4px solid ' . $b['accent'] . ';padding:16px 22px;color:#fff;font-size:18px;font-weight:bold">' . brand_mail_logo($b) . '</div>'
         . '<div style="padding:22px;font-size:15px;line-height:1.55;color:#14212c">' . $inner . '</div>'
-        . '<div style="padding:12px 22px;background:#f3f5f7;color:#7a8a97;font-size:12px">' . $co . ' · ' . h(setting('company_phone')) . ' · ' . h(setting('company_email')) . '</div>'
+        . '<div style="padding:12px 22px;background:#f3f5f7;color:#7a8a97;font-size:12px">' . $co . ($b['part_of'] ? ', ' . h($b['part_of']) : '') . ' · ' . h($b['phone']) . ' · ' . h($b['email']) . '</div>'
         . '</div></div>';
 }
 

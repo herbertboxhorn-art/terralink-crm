@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-const APP_VERSION = '1.19.1';
-const SCHEMA_VERSION = '1.19.1';
+const APP_VERSION = '1.24.1';
+const SCHEMA_VERSION = '1.24.0';
 const APP_ROOT = __DIR__ . '/..';
 
 date_default_timezone_set(getenv('APP_TZ') ?: 'America/Vancouver');
@@ -51,10 +51,13 @@ define('IS_DEV', env('APP_ENV', 'production') === 'development');
 ini_set('display_errors', IS_DEV ? '1' : '0');
 error_reporting(E_ALL);
 
+require __DIR__ . '/testsite.php';
+
 // ---------- database ----------
 function db(): PDO {
     static $pdo = null;
     if ($pdo) return $pdo;
+    test_site_check_db();
     $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
         env('DB_HOST', '127.0.0.1'), env('DB_PORT', '3306'), env('DB_NAME', 'terralink_crm'));
     $pdo = new PDO($dsn, env('DB_USER', 'crm'), env('DB_PASS', ''), [
@@ -285,9 +288,12 @@ function json_out(mixed $data, int $code = 200): never {
 }
 
 require __DIR__ . '/constants.php';
+require __DIR__ . '/division.php';
+require __DIR__ . '/brand.php';
 require __DIR__ . '/forms.php';
 require __DIR__ . '/services.php';
 require __DIR__ . '/files.php';
 require __DIR__ . '/automation.php';
 require __DIR__ . '/portal.php';
 require __DIR__ . '/twofa.php';
+require __DIR__ . '/webwork.php';

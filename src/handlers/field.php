@@ -259,9 +259,9 @@ function h_tickets(): void {
     };
     $rows = all("SELECT t.*, c.name company, s.name site, u.name assignee, u.id assignee_uid FROM tickets t
                  JOIN companies c ON c.id = t.company_id LEFT JOIN sites s ON s.id = t.site_id LEFT JOIN users u ON u.id = t.assigned_to
-                 WHERE $w ORDER BY t.status = 'closed', FIELD(t.priority,'urgent','high','normal','low'), t.created_at DESC LIMIT 300");
+                 WHERE ($w)" . division_and('t') . " ORDER BY t.status = 'closed', FIELD(t.priority,'urgent','high','normal','low'), t.created_at DESC LIMIT 300");
     view('tickets', ['title' => 'Tickets', 'rows' => $rows, 'f' => $f,
-        'clientWaiting' => (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed' AND client_waiting_at IS NOT NULL")]);
+        'clientWaiting' => (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed' AND client_waiting_at IS NOT NULL" . division_and())]);
 }
 
 function h_ticket_form(int $id = 0): void {
@@ -270,6 +270,7 @@ function h_ticket_form(int $id = 0): void {
         'equipment_id' => int_or_null(get('equipment_id')), 'status' => 'open', 'priority' => 'normal', 'assigned_to' => uid()];
     if ($id && !$row) not_found();
     if (!$id && $row['site_id'] && !$row['company_id']) $row['company_id'] = entity_company('site', (int)$row['site_id']);
+    if (!$id) $row['division'] = $row['equipment_id'] ? 'it' : division_key(get('division'), company_default_division($row['company_id'] ? (int)$row['company_id'] : null));
     $cid = int_or_null($_POST['company_id'] ?? $row['company_id'] ?? null);
     $def = entity_def('ticket', ['company_id' => $cid]);
     $errors = [];
@@ -288,6 +289,7 @@ function h_ticket_form(int $id = 0): void {
                 $vals['equipment_id'] = $row['equipment_id'] ?? null;
             }
             $newId = save_entity($def + ['table' => 'tickets'], $vals, $id ?: null);
+            if ($id && $row['division'] !== $vals['division']) division_follow('ticket', $id, $vals['division']);
             if (!$id) log_activity('system', 'ticket', $newId, "Ticket {$vals['number']} opened: {$vals['subject']}", $vals['company_id']);
             elseif (($row['status'] ?? '') !== $vals['status']) { log_activity('stage', 'ticket', $newId, 'Status: ' . TICKET_STATUS[$row['status']] . ' → ' . TICKET_STATUS[$vals['status']], $vals['company_id']); ticket_responded($newId); ticket_client_answered($newId);
                 if ($vals['status'] === 'closed') portal_notify_closed(one('SELECT * FROM tickets WHERE id = ?', [$newId])); }

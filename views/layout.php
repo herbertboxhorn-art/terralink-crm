@@ -2,14 +2,17 @@
 $u = user();
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $active = fn(string $p) => ($p === '/' ? $path === '/' : str_starts_with($path, $p)) ? ' class="on"' : '';
-$openTickets = (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed'");
-$clientWait = (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed' AND client_waiting_at IS NOT NULL");
-$myTasks = (int)val('SELECT COUNT(*) FROM tasks WHERE done_at IS NULL AND assigned_to = ? AND (due_date IS NULL OR due_date <= CURDATE())', [uid()]);
-$myDay = $myTasks + (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed' AND assigned_to = ?", [uid()]);
+$openTickets = (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed'" . division_and());
+$clientWait = (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed' AND client_waiting_at IS NOT NULL" . division_and());
+$dueSql = 'SELECT COUNT(*) FROM tasks WHERE done_at IS NULL AND assigned_to = ? AND (due_date IS NULL OR due_date <= CURDATE())';
+$myTasks = (int)val($dueSql . division_and(), [uid()]);
+$dview = division_view(); $dpage = DIVISION_PAGES[rtrim((string)$path, '/') ?: '/'] ?? null;
+// My day always counts both, so nothing due today can hide behind the switch
+$myDay = (int)val($dueSql, [uid()]) + (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed' AND assigned_to = ?", [uid()]);
 $lowStock = (int)val('SELECT COUNT(*) FROM consumables WHERE active = 1 AND reorder_level IS NOT NULL AND qty_on_hand <= reorder_level');
 $isTech = is_role('tech');
 $f = flash();
-$icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/icons.svg#' . $n . '"/></svg>';
+$icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/icons.svg?v=' . APP_VERSION . '#' . $n . '"/></svg>';
 ?><!doctype html>
 <html lang="en">
 <head>
@@ -33,6 +36,9 @@ $icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/i
   <form class="gsearch" action="/search" method="get" role="search">
     <?= $icon('search') ?><input type="search" name="q" placeholder="Search companies, people, serials, tickets…" value="<?= h($_GET['q'] ?? '') ?>" aria-label="Search">
   </form>
+  <form class="dswitch <?= $dview ?>" method="post" action="/view" role="group" aria-label="Show IT, Web or both"<?= $dpage ? '' : ' data-stay' ?>><?= csrf_field() ?>
+    <?php foreach (DIVISION_VIEWS as $k => $l): ?><button type="submit" name="view" value="<?= $k ?>" aria-pressed="<?= $dview === $k ? 'true' : 'false' ?>"><?= $l ?></button><?php endforeach; ?>
+  </form>
   <details class="usermenu">
     <summary aria-label="Account menu"><?= avatar($u['name'], $u['id'], 'lg') ?></summary>
     <div class="menu">
@@ -51,6 +57,7 @@ $icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/i
   <a href="/today"<?= $active('/today') ?>><?= $icon('pin') ?>My day<?php if ($myDay): ?><em><?= $myDay ?></em><?php endif; ?></a>
   <a href="/"<?= $active('/') ?>><?= $icon('home') ?>Dashboard</a>
   <a href="/pipeline"<?= $active('/pipeline') . $active('/deals') ?>><?= $icon('pipeline') ?>Pipeline</a>
+  <?php if ($dview !== 'it'): ?><a href="/websites"<?= $active('/websites') . $active('/renewals') ?>><?= $icon('globe') ?>Websites</a><?php endif; ?>
   <a href="/companies"<?= $active('/companies') ?>><?= $icon('building') ?>Companies</a>
   <a href="/contacts"<?= $active('/contacts') ?>><?= $icon('user') ?>Contacts</a>
   <a href="/tickets"<?= $active('/tickets') ?>><?= $icon('ticket') ?>Tickets<?php if ($clientWait): ?><em class="cw" title="<?= $clientWait ?> client<?= $clientWait === 1 ? '' : 's' ?> waiting for a reply" onclick="location.href='/tickets?f=client';return false"><?= $clientWait ?></em><?php endif; ?><?php if ($openTickets): ?><em<?= $clientWait ? ' style="margin-left:4px"' : '' ?>><?= $openTickets ?></em><?php endif; ?></a>
@@ -65,6 +72,7 @@ $icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/i
 
 <main class="main">
   <?php if ($f): ?><div class="flash <?= h($f['type']) ?>" role="status"><?= h($f['msg']) ?></div><?php endif; ?>
+  <?php if ($dpage && $dview !== 'all'): ?><div class="dnote <?= $dview ?>"><span>Showing <b><?= DIVISIONS[$dview] ?></b> only</span><form method="post" action="/view"><?= csrf_field() ?><button class="linkbtn" type="submit" name="view" value="all">Show all</button></form></div><?php endif; ?>
   <?= $content ?>
 </main>
 

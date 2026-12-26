@@ -3,7 +3,7 @@
   <div>
     <a class="crumb" href="/pipeline">← Pipeline</a>
     <h1><?= h($d['title']) ?></h1>
-    <div class="sub"><span class="pill <?= h($d['stage']) ?>"><?= h(STAGES[$d['stage']]) ?></span>
+    <div class="sub"><span class="pill <?= h($d['stage']) ?>"><?= h(STAGES[$d['stage']]) ?></span> <?= division_tag($d) ?>
       <?php if ($d['company_id']): ?><a href="/companies/<?= (int)$d['company_id'] ?>"><?= h($d['company']) ?></a><?php endif; ?>
       <span><?= h($d['service']) ?></span><?php if ($d['value'] > 0): ?><b><?= h(money($d['value'])) ?></b><?php endif; ?></div>
   </div>
@@ -13,11 +13,13 @@
   </div>
 </div>
 
+<?php $matchCompany = (int)$d['company_id']; require __DIR__ . '/_match_notice.php'; ?>
 <div class="card" style="margin-bottom:18px">
   <form method="post" action="/deals/<?= $id ?>/stage" class="stagebar"><?= csrf_field() ?>
     <?php foreach (STAGES as $k => $l): ?><button type="submit" name="stage" value="<?= $k ?>"<?= $d['stage'] === $k ? ' class="on"' : '' ?>><?= h($l) ?></button><?php endforeach; ?>
   </form>
 </div>
+<?php if ($build) require __DIR__ . '/_build.php'; ?>
 
 <div class="grid side">
   <div class="stack">

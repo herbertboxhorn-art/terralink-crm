@@ -1,5 +1,4 @@
 <?php
-$logo = 'data:image/svg+xml;base64,' . base64_encode(file_get_contents(APP_ROOT . '/public/assets/favicon.svg'));
 $addr = implode(', ', array_filter([$inv['c_address'], $inv['c_town'], $inv['c_province']]));
 $draft = $inv['status'] === 'draft';
 $gstNo = setting('gst_number');
@@ -8,10 +7,10 @@ $gstNo = setting('gst_number');
 <style>
   @page { margin: 0.55in 0.6in 0.7in; }
   body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; color: #14212c; }
-  .bar { background: #0F1A24; color: #fff; padding: 16px 20px; border-bottom: 4px solid #FF7A1A; }
+  .bar { background: <?= $b['dark'] ?>; color: #fff; padding: 16px 20px; border-bottom: 4px solid <?= $b['accent'] ?>; }
   .bar table { width: 100%; border-collapse: collapse; }
   .bar .co { font-size: 18pt; font-weight: bold; letter-spacing: .5px; }
-  .bar .co span { color: #FF7A1A; }
+  .bar .co span { color: <?= $b['accent'] ?>; }
   .bar .meta { text-align: right; font-size: 9.5pt; color: #c3d0db; line-height: 1.5; }
   .bar .meta b { color: #fff; font-size: 14pt; display: block; letter-spacing: 1px; }
   .two { width: 100%; margin: 22px 0 18px; border-collapse: collapse; }
@@ -27,16 +26,19 @@ $gstNo = setting('gst_number');
   .tot td { padding: 4px 8px; }
   .tot td.n { text-align: right; }
   .tot .g td { border-top: 2px solid #14212c; font-weight: bold; font-size: 13pt; padding-top: 8px; }
-  .notes { margin-top: 24px; padding: 12px 14px; background: #f3f5f7; border-left: 3px solid #FF7A1A; white-space: pre-wrap; }
+  .notes { margin-top: 24px; padding: 12px 14px; background: #f3f5f7; border-left: 3px solid <?= $b['accent'] ?>; white-space: pre-wrap; }
   .terms { margin-top: 18px; font-size: 8.5pt; color: #5d6f7e; white-space: pre-wrap; }
   .sign { margin-top: 36px; width: 100%; border-collapse: collapse; }
   .sign td { width: 50%; padding-right: 30px; font-size: 9pt; color: #5d6f7e; }
   .sign .line { border-bottom: 1px solid #14212c; height: 30px; }
   .foot { position: fixed; bottom: -0.45in; left: 0; right: 0; text-align: center; font-size: 8pt; color: #8a9aa7; }
+  .sec { width: 100%; border-collapse: collapse; margin-top: 18px; border-bottom: 2px solid <?= $b['accent'] ?>; }
+  .sec td { font-size: 12.5pt; font-weight: bold; padding: 0 8px 5px 0; }
+  .sec .n { text-align: right; padding-right: 8px; }
   .grp { margin-top: 14px; page-break-inside: avoid; }
   .grp .gh { font-weight: bold; font-size: 10pt; padding: 6px 8px; background: #eef1f4; }
   .grp .gs { font-weight: normal; color: #5d6f7e; font-size: 8.5pt; }
-  .pay { margin-top: 22px; border: 2px solid #0F1A24; padding: 12px 16px; page-break-inside: avoid; }
+  .pay { margin-top: 22px; border: 2px solid <?= $b['dark'] ?>; padding: 12px 16px; page-break-inside: avoid; }
   .pay h3 { margin: 0 0 6px; font-size: 11pt; text-transform: uppercase; letter-spacing: .8px; }
   .pay td { padding: 3px 10px 3px 0; vertical-align: top; font-size: 10pt; }
   .pay .no { margin-top: 6px; font-weight: bold; color: #b42318; }
@@ -50,7 +52,7 @@ $gstNo = setting('gst_number');
 <body>
 <?php if ($draft): ?><div class="draft">DRAFT</div><?php endif; ?>
 <div class="bar"><table><tr>
-  <td><img src="<?= $logo ?>" width="34" height="34" style="vertical-align:middle;margin-right:8px"><span class="co"><?= h(setting('company_name', 'TerraLink Systems')) ?></span></td>
+  <td><?= brand_pdf_logo($b) ?></td>
   <td class="meta"><b>INVOICE</b><?= h($inv['number'] ?: 'DRAFT') ?><br>Date <?= h(fdate($inv['issued_on'] ?: date('Y-m-d'))) ?><br>Due <?= h(fdate($inv['due_on'] ?: date('Y-m-d', strtotime('+' . (int)$inv['terms_days'] . ' days')))) ?> (Net <?= (int)$inv['terms_days'] ?>)</td>
 </tr></table></div>
 
@@ -63,14 +65,17 @@ $gstNo = setting('gst_number');
   </td>
   <td>
     <div class="lbl">From</div>
-    <b><?= h(setting('company_name')) ?></b><br>
+    <b><?= h($b['name']) ?></b><br>
+    <?php if ($b['part_of']): ?><?= h(ucfirst($b['part_of'])) ?><br><?php endif; ?>
     <?= h(setting('company_address')) ?><br>
-    <?= h(setting('company_phone')) ?> · <?= h(setting('company_email')) ?>
+    <?= h($b['phone']) ?> · <?= h($b['email']) ?>
     <?php if ($gstNo): ?><br>GST # <?= h($gstNo) ?><?php endif; ?>
   </td>
 </tr></table>
 
-<?php foreach ($groups as $g): ?>
+<?php foreach ($sections as $sec): if ($sec['heading']): ?>
+<table class="sec"><tr><td><?= h($sec['title']) ?></td><td class="n"><?= h(money($sec['subtotal'])) ?></td></tr></table>
+<?php endif; foreach ($sec['groups'] as $g): ?>
 <div class="grp">
   <div class="gh"><?= h($g['title']) ?><?= $g['sub'] ? ' <span class="gs">· ' . h($g['sub']) . '</span>' : '' ?></div>
   <table class="items">
@@ -86,7 +91,7 @@ $gstNo = setting('gst_number');
     </tbody>
   </table>
 </div>
-<?php endforeach; ?>
+<?php endforeach; endforeach; ?>
 
 <table class="tot">
   <tr><td>Subtotal</td><td class="n"><?= h(money($tot['subtotal'])) ?></td></tr>
@@ -108,5 +113,5 @@ $gstNo = setting('gst_number');
 </div>
 <?php if (setting('invoice_notes')): ?><div class="terms"><?= h(setting('invoice_notes')) ?></div><?php endif; ?>
 
-<div class="foot"><?= h(setting('company_name')) ?> · <?= h(setting('company_address')) ?> · <?= h(setting('company_phone')) ?> · <?= h(setting('company_email')) ?></div>
+<div class="foot"><?= h($b['name']) ?><?= $b['part_of'] ? ', ' . h($b['part_of']) : '' ?> · <?= h($b['address']) ?> · <?= h($b['phone']) ?> · <?= h($b['email']) ?></div>
 </body></html>

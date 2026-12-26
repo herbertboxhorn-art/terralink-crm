@@ -1,6 +1,6 @@
 <div class="pagehead">
   <div><h1>Portal users</h1><div class="sub">People at <?= h(portal_user()['company']) ?> who can sign in, and what each one can see.</div></div>
-  <div class="actions"><a class="btn primary" href="/users/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>Add a colleague</a></div>
+  <div class="actions"><a class="btn primary" href="/users/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>Add a colleague</a></div>
 </div>
 <div class="card">
   <ul class="list"><?php foreach ($users as $u): $me = (int)$u['id'] === pu_id(); ?>

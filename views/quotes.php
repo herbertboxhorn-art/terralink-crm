@@ -1,6 +1,6 @@
 <div class="pagehead">
   <div><h1>Quotes</h1><div class="sub"><?= count($rows) ?> shown · amounts before tax</div></div>
-  <div class="actions"><a class="btn primary" href="/quotes/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>New quote</a></div>
+  <div class="actions"><a class="btn primary" href="/quotes/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>New quote</a></div>
 </div>
 <div class="filters"><div class="seg">
   <a href="/quotes"<?= $f === '' ? ' class="on"' : '' ?>>All</a>
@@ -13,7 +13,7 @@
     <tbody><?php foreach ($rows as $qt): ?>
       <tr>
         <td class="mono"><?= h($qt['number']) ?></td>
-        <td><a class="row" href="/quotes/<?= (int)$qt['id'] ?>"><?= h($qt['title']) ?></a></td>
+        <td><a class="row" href="/quotes/<?= (int)$qt['id'] ?>"><?= h($qt['title']) ?></a> <?= division_tag($qt) ?></td>
         <td><a href="/companies/<?= (int)$qt['company_id'] ?>"><?= h($qt['company']) ?></a></td>
         <td data-l="Issued"><?= h(fdate($qt['issued_on'])) ?></td>
         <td><span class="pill <?= h($qt['status']) ?>"><?= h(QUOTE_STATUS[$qt['status']]) ?></span></td>

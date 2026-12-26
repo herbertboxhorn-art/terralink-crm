@@ -2,7 +2,7 @@
 <div class="pagehead">
   <div><h1>Good <?= date('G') < 12 ? 'morning' : (date('G') < 17 ? 'afternoon' : 'evening') ?>, <?= h($first) ?></h1>
   <div class="sub"><?= h($pu['company']) ?> · <?= date('l, F j') ?></div></div>
-  <?php if (portal_can('perm_tickets')): ?><div class="actions"><a class="btn primary" href="/tickets/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>Open a ticket</a></div><?php endif; ?>
+  <?php if (portal_can('perm_tickets')): ?><div class="actions"><a class="btn primary" href="/tickets/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>Open a ticket</a></div><?php endif; ?>
 </div>
 
 <div class="stats">

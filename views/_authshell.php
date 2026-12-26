@@ -11,7 +11,8 @@
 <body>
 <div class="login2">
   <aside class="brandside">
-    <div class="lg"><img src="/assets/favicon.svg" alt="" width="44" height="44"><div><?= h(setting('company_name', 'TerraLink Systems')) ?><small>Customer &amp; field CRM</small></div></div>
+    <div><div class="lg"><img src="/assets/favicon.svg" alt="" width="44" height="44"><div><?= h(setting('company_name', 'TerraLink Systems')) ?><small>Customer &amp; field CRM</small></div></div>
+    <?php require __DIR__ . '/_divisions.php'; ?></div>
     <div><h2>Every client, site and <em>serial number</em> in one place.</h2><p>Leads from the website, installed gear in the bush, tickets and quotes. Built for Northern BC.</p></div>
     <div class="ft">Houston, BC · <?= h(setting('company_phone', '778-648-2400')) ?></div>
   </aside>

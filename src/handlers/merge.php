@@ -6,11 +6,11 @@ declare(strict_types=1);
  */
 
 /** Every table with a company_id. All of them move; tests compare this with the database. */
-const MERGE_TABLES = ['contacts', 'deals', 'sites', 'quotes', 'tickets', 'tasks', 'service_plans', 'invoices', 'portal_users', 'activities'];
+const MERGE_TABLES = ['contacts', 'deals', 'sites', 'quotes', 'tickets', 'tasks', 'service_plans', 'invoices', 'portal_users', 'web_projects', 'web_assets', 'activities'];
 /** Every table with a contact_id, for contacts that exist on both sides */
 const MERGE_CONTACT_TABLES = ['deals', 'quotes', 'tickets', 'portal_users'];
 const MERGE_LABELS = ['contacts' => 'contact', 'deals' => 'deal', 'sites' => 'site', 'quotes' => 'quote', 'tickets' => 'ticket', 'tasks' => 'task',
-    'service_plans' => 'service plan', 'invoices' => 'draft invoice', 'portal_users' => 'portal login', 'activities' => 'timeline entry'];
+    'service_plans' => 'service plan', 'invoices' => 'draft invoice', 'portal_users' => 'portal login', 'web_projects' => 'website build', 'web_assets' => 'domain or hosting record', 'activities' => 'timeline entry'];
 
 function phone_key(?string $p): string { $d = preg_replace('/\D/', '', (string)$p); return strlen($d) >= 7 ? substr($d, -10) : ''; }
 

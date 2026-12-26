@@ -437,6 +437,69 @@ function migrations(): array {
             if (!col_exists('users', 'division_view')) db()->exec("ALTER TABLE users ADD COLUMN division_view ENUM('all','it','web') NOT NULL DEFAULT 'all'");
             if (!val("SELECT id FROM catalog_items WHERE sku = 'LAB-WEB'")) q("INSERT INTO catalog_items (sku, name, description, kind, unit, price, pst_applies) VALUES (?,?,?,?,?,?,0)", WEB_LABOUR_ITEM);
         },
+        // 1.23.0 — website builds, 50/50 billing, bill-only care plans, domain & hosting renewals
+        '1.23.0' => function (): void {
+            $tail = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+            if (!table_exists('web_projects')) db()->exec("CREATE TABLE web_projects (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                deal_id INT UNSIGNED NOT NULL UNIQUE,
+                company_id INT UNSIGNED NOT NULL,
+                stage ENUM('design','build','review','live') NOT NULL DEFAULT 'design',
+                stage_changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                target_on DATE NULL,
+                launched_at DATETIME NULL,
+                active TINYINT(1) NOT NULL DEFAULT 1,
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT fk_wp_deal FOREIGN KEY (deal_id) REFERENCES deals(id) ON DELETE CASCADE,
+                CONSTRAINT fk_wp_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+            ) $tail");
+            if (!table_exists('web_assets')) db()->exec("CREATE TABLE web_assets (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                company_id INT UNSIGNED NOT NULL,
+                kind ENUM('domain','hosting','other') NOT NULL DEFAULT 'domain',
+                name VARCHAR(190) NOT NULL,
+                provider VARCHAR(120) NULL,
+                renews_on DATE NOT NULL,
+                every_months SMALLINT UNSIGNED NOT NULL DEFAULT 12,
+                charge_client TINYINT(1) NOT NULL DEFAULT 1,
+                price DECIMAL(10,2) NOT NULL DEFAULT 0,
+                pst_applies TINYINT(1) NOT NULL DEFAULT 0,
+                notes TEXT NULL,
+                active TINYINT(1) NOT NULL DEFAULT 1,
+                reminded_for DATE NULL,
+                task_id INT UNSIGNED NULL,
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_wa_due (active, renews_on),
+                CONSTRAINT fk_wa_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+            ) $tail");
+            foreach (['deal_id' => 'INT UNSIGNED NULL, ADD INDEX idx_ii_deal (deal_id)', 'bill_part' => "ENUM('deposit','balance') NULL",
+                      'asset_id' => 'INT UNSIGNED NULL, ADD INDEX idx_ii_asset (asset_id)', 'renewal_on' => 'DATE NULL'] as $c => $def) {
+                if (!col_exists('invoice_items', $c)) db()->exec("ALTER TABLE invoice_items ADD COLUMN $c $def");
+            }
+            if (!col_exists('service_plans', 'billing_from')) db()->exec('ALTER TABLE service_plans ADD COLUMN billing_from DATE NULL');
+            if (!col_exists('service_plans', 'bill_only')) {
+                db()->exec('ALTER TABLE service_plans ADD COLUMN bill_only TINYINT(1) NOT NULL DEFAULT 0');
+                db()->exec("UPDATE service_plans SET bill_only = 1 WHERE division = 'web'");
+            }
+            if (!col_exists('plan_templates', 'division')) db()->exec("ALTER TABLE plan_templates ADD COLUMN division ENUM('it','web') NOT NULL DEFAULT 'it'");
+            if (!col_exists('plan_templates', 'bill_only')) {
+                db()->exec('ALTER TABLE plan_templates ADD COLUMN bill_only TINYINT(1) NOT NULL DEFAULT 0');
+                q("INSERT INTO plan_templates (name, title, description, every_months, lead_days, priority, fee, fee_note, division, bill_only) VALUES
+                   ('Website care plan', 'Website care plan', ?, 1, 0, 'normal', 59, 'From \$59/month. Flagship includes the first year: set \"Start billing in\" to one year after launch', 'web', 1)",
+                  ["Included:\n- Hosting and backups\n- Security updates\n- Small changes on request"]);
+            }
+            // Web deals won before this version get a build; nothing is invoiced for them automatically
+            db()->exec("INSERT IGNORE INTO web_projects (deal_id, company_id) SELECT id, company_id FROM deals WHERE division = 'web' AND stage = 'won' AND company_id IS NOT NULL");
+            // Leads from terralinkweb.ca used the visitor's web address as the company name
+            foreach (all("SELECT * FROM companies WHERE notes LIKE 'Created from website form%'") as $c) {
+                $host = web_host($c['name']);
+                $ct = $host ? one('SELECT * FROM contacts WHERE company_id = ? ORDER BY is_primary DESC, id LIMIT 1', [$c['id']]) : null;
+                if (!$ct) continue;
+                $new = web_lead_company(contact_name($ct), $host);
+                q('UPDATE companies SET name = ?, website = COALESCE(website, ?) WHERE id = ?', [$new, $c['name'], $c['id']]);
+                q("UPDATE deals SET title = REPLACE(title, ?, ?) WHERE company_id = ? AND source = 'website'", [$c['name'], $new, $c['id']]);
+            }
+        },
     ];
 }
 

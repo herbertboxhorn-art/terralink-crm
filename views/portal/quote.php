@@ -29,6 +29,7 @@
       <?php if ($tot['pst'] > 0): ?><dt>PST <?= h(qty_fmt($qt['pst_rate'])) ?>%</dt><dd class="num"><?= h(money($tot['pst'])) ?></dd><?php endif; ?>
       <dt><b>Total (CAD)</b></dt><dd class="num"><b><?= h(money($tot['total'])) ?></b></dd>
     </dl>
+    <?php if ($wt = web_payment_terms($qt, $tot)): ?><p style="margin:16px 0 0;padding:12px 14px;background:var(--bg);border-radius:8px"><?= h($wt) ?></p><?php endif; ?>
     <?php if ($qt['notes']): ?><p style="white-space:pre-wrap;margin:16px 0 0;padding:12px 14px;background:var(--bg);border-radius:8px"><?= h($qt['notes']) ?></p><?php endif; ?>
     <?php if (setting('quote_terms')): ?><p class="muted" style="white-space:pre-wrap;font-size:13px;margin:14px 0 0"><?= h(setting('quote_terms')) ?></p><?php endif; ?>
   </div>

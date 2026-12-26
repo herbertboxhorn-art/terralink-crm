@@ -1,5 +1,15 @@
 # TerraLink CRM changelog
 
+## 1.23.0 — 2026-12-25 (test copy only, not live yet)
+- **Websites page** (menu, hidden in the IT view): a board with Design, Build, Review and Live, plus all renewals. A build starts by itself when a Web deal is won, and closes when the deal is no longer won.
+- **50% deposit, 50% at launch:** accepting a web quote makes a draft invoice for the deposit, and pressing Live makes one for the rest. Always drafts of their own, never emailed without approval. They compare with what is already invoiced, so repeated clicks, revised quotes or voided invoices never bill twice. Web quotes state the terms (PDF, portal, CRM). An accepted web quote without a deal gets one.
+- **Care plans only bill:** plans can be "only bill it" (default for Web), with no visits or tickets, and an optional start month for clients whose first year is included. New plan template "Website care plan".
+- **Domains & hosting** per client: a task 30 days before each renewal, and the renewal is charged to the client on top of any plan, on that month's invoice draft. Each renewal is billed once, also when it's renewed early. Records where the client pays directly only remind.
+- Leads from terralinkweb.ca are named after the person, e.g. "Ann Lee (annsbakery.ca)", instead of the web address. Existing ones are renamed once.
+- Fix: long names and web addresses ran out of cards (pipeline, main contact, lists).
+- CSV export for domains & hosting.
+- Schema: tables `web_projects`, `web_assets`; `invoice_items.deal_id`, `bill_part`, `asset_id`, `renewal_on`; `service_plans.bill_only`, `billing_from`; `plan_templates.division`, `bill_only`.
+
 ## 1.22.0 — 2026-12-25 (test copy only, not live yet)
 - **All / IT / Web switch** at the top of every page, remembered per user. It filters Dashboard, Pipeline, Quotes, Tickets, Tasks and Service plans, including their totals and the menu counts. All shows the same numbers as before.
 - A filtered page says "Showing Web only" with a "Show all" link. New work starts with the label of the view you're in.

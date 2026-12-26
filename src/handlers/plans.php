@@ -9,8 +9,8 @@ function h_plans(): void {
                   FROM service_plans p JOIN companies c ON c.id = p.company_id LEFT JOIN sites s ON s.id = p.site_id
                   LEFT JOIN users u ON u.id = p.assigned_to LEFT JOIN tickets t ON t.id = p.last_ticket_id
                   WHERE $where" . division_and('p') . " ORDER BY p.active DESC, p.next_due, c.name");
-    $mrr = (float)val('SELECT COALESCE(SUM(fee / every_months), 0) FROM service_plans WHERE active = 1' . division_and());
-    $soon = (int)val('SELECT COUNT(*) FROM service_plans WHERE active = 1 AND next_due <= CURDATE() + INTERVAL 30 DAY' . division_and());
+    $mrr = (float)val('SELECT COALESCE(SUM(fee / every_months), 0) FROM service_plans WHERE active = 1 AND (billing_from IS NULL OR billing_from <= LAST_DAY(CURDATE()))' . division_and());
+    $soon = (int)val('SELECT COUNT(*) FROM service_plans WHERE active = 1 AND bill_only = 0 AND next_due <= CURDATE() + INTERVAL 30 DAY' . division_and());
     view('plans', ['title' => 'Service plans', 'plans' => $plans, 'f' => $f, 'mrr' => $mrr, 'soon' => $soon,
         'activeCount' => (int)val('SELECT COUNT(*) FROM service_plans WHERE active = 1' . division_and())]);
 }
@@ -22,27 +22,29 @@ function h_plan_form(int $id = 0): void {
     if ($id && !$row) not_found();
     $tpl = null;
     if (!$id && ($tid = int_or_null(get('template'))) && ($tpl = one('SELECT * FROM plan_templates WHERE id = ?', [$tid]))) {
-        foreach (['title', 'description', 'every_months', 'lead_days', 'priority', 'fee'] as $k) $row[$k] = $tpl[$k];
+        foreach (['title', 'description', 'every_months', 'lead_days', 'priority', 'fee', 'division', 'bill_only'] as $k) $row[$k] = $tpl[$k];
         $row['next_due'] = date('Y-m-d', strtotime('+' . (int)$tpl['every_months'] . ' month'));
     }
     if (!$id && $row['site_id'] && !$row['company_id']) $row['company_id'] = entity_company('site', (int)$row['site_id']);
-    if (!$id) $row['division'] = division_key(get('division'), company_default_division($row['company_id'] ? (int)$row['company_id'] : null));
+    if (!$id && !$tpl) { $row['division'] = division_key(get('division'), company_default_division($row['company_id'] ? (int)$row['company_id'] : null)); $row['bill_only'] = (int)($row['division'] === 'web'); if ($row['bill_only']) $row['every_months'] = 1; }
     $cid = int_or_null($_POST['company_id'] ?? $row['company_id'] ?? null);
     $def = entity_def('plan', ['company_id' => $cid]);
+    if (post('bill_only')) $def['fields']['next_due']['required'] = false;   // nothing to visit
     $errors = [];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         [$vals, $errors] = collect_fields($def);
         if ($vals['site_id'] && (int)val('SELECT company_id FROM sites WHERE id = ?', [$vals['site_id']]) !== (int)$vals['company_id']) $vals['site_id'] = null;
         $vals['lead_days'] = max(0, min(90, (int)($vals['lead_days'] ?? 7)));
         $vals['every_months'] = isset(PLAN_EVERY[(int)$vals['every_months']]) ? (int)$vals['every_months'] : 3;
+        if ($vals['bill_only'] && !$vals['next_due']) $vals['next_due'] = $row['next_due'] ?? date('Y-m-d');   // kept in case it becomes a visit plan later
         if (!$errors) {
             if (!$id) $vals['created_by'] = uid();
             $vals['due_day'] = (int)date('j', strtotime($vals['next_due']));
             $newId = save_entity($def, $vals, $id ?: null);
             if ($id && $row['division'] !== $vals['division']) division_follow('plan', $id, $vals['division']);
             log_activity('system', 'company', (int)$vals['company_id'], ($id ? 'Service plan updated: ' : 'Service plan added: ') . $vals['title']
-                . ' (' . PLAN_EVERY[$vals['every_months']] . ', next ' . date('M j, Y', strtotime($vals['next_due'])) . ')', (int)$vals['company_id']);
-            flash($id ? 'Plan saved.' : 'Service plan added. Its first ticket opens ' . $vals['lead_days'] . ' days before ' . date('M j', strtotime($vals['next_due'])) . '.');
+                . ' (' . PLAN_EVERY[$vals['every_months']] . ($vals['bill_only'] ? ', billing only' : ', next ' . date('M j, Y', strtotime($vals['next_due']))) . ')', (int)$vals['company_id']);
+            flash($id ? 'Plan saved.' : ($vals['bill_only'] ? 'Plan added. Its fee goes on the client\'s monthly invoice draft' . ($vals['billing_from'] ? ' from ' . date('F Y', strtotime($vals['billing_from'])) : '') . '.' : 'Service plan added. Its first ticket opens ' . $vals['lead_days'] . ' days before ' . date('M j', strtotime($vals['next_due'])) . '.'));
             redirect('/plans');
         }
         $row = array_merge($row, $vals);
@@ -51,13 +53,14 @@ function h_plan_form(int $id = 0): void {
     view('form', ['title' => $id ? 'Edit service plan' : 'New service plan', 'def' => $def, 'row' => $row, 'errors' => $errors,
         'subtitle' => 'A ticket is opened automatically before each visit is due', 'cancel' => '/plans',
         'deleteUrl' => ($id && is_role('admin', 'sales')) ? "/plans/$id/delete" : null, 'dependent' => true,
-        'planTickets' => $recent, 'planId' => $id,
+        'planTickets' => $recent, 'planId' => $row['bill_only'] ?? 0 ? 0 : $id,
         'templatePicker' => $id ? null : ['opts' => plan_template_opts(), 'current' => $tpl, 'company_id' => $row['company_id'] ?? null, 'site_id' => $row['site_id'] ?? null]]);
 }
 
 function h_plan_run(int $id): void {
     $p = one('SELECT * FROM service_plans WHERE id = ?', [$id]);
     if (!$p) not_found();
+    if ($p['bill_only']) { flash('This plan only bills, so it has no visits.', 'warn'); redirect("/plans/$id/edit"); }
     $tid = plan_create_ticket($p, uid());
     flash('Ticket opened for ' . $p['title'] . '. Next visit moved to ' . date('M j, Y', strtotime((string)val('SELECT next_due FROM service_plans WHERE id = ?', [$id]))) . '.');
     redirect("/tickets/$tid");

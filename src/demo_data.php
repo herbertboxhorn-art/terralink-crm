@@ -10,7 +10,7 @@ function demo_data_load(?int $admin = null): void {
     if (!is_test_site() && !IS_DEV) throw new RuntimeException('Demo data only loads on the test copy or in development.');
     $pdo = db();
     $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-    foreach (['app_errors', 'portal_user_sites', 'invoice_items', 'invoices', 'ticket_charges', 'portal_resets', 'portal_users', 'consumable_reservations', 'catalog_items', 'service_plans', 'files', 'mail_log', 'password_resets', 'consumable_moves', 'consumables', 'quote_items', 'quotes', 'tasks', 'tickets', 'equipment', 'sites', 'activities', 'deals', 'contacts', 'companies', 'login_attempts'] as $t) $pdo->exec("TRUNCATE $t");
+    foreach (['web_projects', 'web_assets', 'app_errors', 'portal_user_sites', 'invoice_items', 'invoices', 'ticket_charges', 'portal_resets', 'portal_users', 'consumable_reservations', 'catalog_items', 'service_plans', 'files', 'mail_log', 'password_resets', 'consumable_moves', 'consumables', 'quote_items', 'quotes', 'tasks', 'tickets', 'equipment', 'sites', 'activities', 'deals', 'contacts', 'companies', 'login_attempts'] as $t) $pdo->exec("TRUNCATE $t");
     if ($admin === null) foreach (['trusted_devices', 'users'] as $t) $pdo->exec("TRUNCATE $t");
     $pdo->exec('UPDATE counters SET value = 0');
     $pdo->exec("DELETE FROM settings WHERE k IN ('cron_daily_last', 'invoice_last_month')");
@@ -151,14 +151,21 @@ function demo_data_load(?int $admin = null): void {
         q("INSERT INTO quote_items (quote_id, position, kind, description, qty, unit, unit_price, pst_applies) VALUES (?,0,'other',?,1,'ea',?,0)", [$wq, $v > 1000 ? 'Business website package (demo)' : 'Starter website package (demo)', $v]);
         q("INSERT INTO tasks (title, due_date, assigned_to, company_id, deal_id, division) VALUES (?, CURDATE() + INTERVAL 3 DAY, ?, ?, ?, 'web')", [$st === 'won' ? 'Collect photos and texts for the site' : 'Follow up on website quote', $admin, $cids[$ci], $did]);
     }
-    q("INSERT INTO service_plans (company_id, title, every_months, next_due, due_day, lead_days, fee, assigned_to, created_by, division) VALUES (?,'Website care plan',1,CURDATE() + INTERVAL 1 MONTH,DAY(CURDATE() + INTERVAL 1 MONTH),3,59,?,?,'web')", [$cids[5], $admin, $admin]);
+    q("INSERT INTO service_plans (company_id, title, every_months, next_due, due_day, lead_days, fee, assigned_to, created_by, bill_only, division) VALUES (?,'Website care plan',1,CURDATE() + INTERVAL 1 MONTH,DAY(CURDATE() + INTERVAL 1 MONTH),3,59,?,?,1,'web')", [$cids[5], $admin, $admin]);
+
+    // The lodge's site is being built (its quote was accepted, so the deposit draft is made here), and its domain renews in 20 days
+    $wd = (int)val("SELECT id FROM deals WHERE division = 'web' AND stage = 'won' LIMIT 1");
+    web_deal_sync($wd, true);
+    q("UPDATE web_projects SET stage = 'build', target_on = CURDATE() + INTERVAL 21 DAY WHERE deal_id = ?", [$wd]);
+    q("INSERT INTO web_assets (company_id, kind, name, provider, renews_on, every_months, charge_client, price) VALUES (?,'domain','nllodge.example','Hostinger',CURDATE() + INTERVAL 20 DAY,12,1,35), (?,'domain','bfclinic.example','GoDaddy',CURDATE() + INTERVAL 5 MONTH,12,0,0)", [$cids[5], $cids[6]]);
+    asset_reminders();
 
     // A website lead that is really an existing customer: try "Merge" on it
-    q("INSERT INTO companies (name, phone, email, website, industry, notes) VALUES ('pinehollow.example', '250-555-0202', ?, 'pinehollow.example', 'Other', ?)", ['mlindqvist@pinehollow.example', "Created from website form — possible duplicate of {$companies[2][0]} (#{$cids[2]})"]);
+    q("INSERT INTO companies (name, phone, email, website, industry, notes) VALUES ('Mark Lindqvist (pinehollow.example)', '250-555-0202', ?, 'pinehollow.example', 'Other', ?)", ['mlindqvist@pinehollow.example', "Created from website form — possible duplicate of {$companies[2][0]} (#{$cids[2]})"]);
     $lead = (int)$pdo->lastInsertId();
     q("INSERT INTO contacts (company_id, first_name, last_name, phone, email, is_primary) VALUES (?,'Mark','Lindqvist','250-555-0202','mlindqvist@pinehollow.example',1)", [$lead]);
     $lc = (int)$pdo->lastInsertId();
-    q("INSERT INTO deals (company_id, contact_id, title, service, stage, source, owner_id, message, division) VALUES (?,?,'Website request — pinehollow.example','Websites','new','website',?,?,'web')", [$lead, $lc, $admin, "Our village website is from 2009. What would a new one cost? Best by phone.\n\nPage: https://terralinkweb.ca/website-check/"]);
+    q("INSERT INTO deals (company_id, contact_id, title, service, stage, source, owner_id, message, division) VALUES (?,?,'Website request — Mark Lindqvist (pinehollow.example)','Websites','new','website',?,?,'web')", [$lead, $lc, $admin, "Our village website is from 2009. What would a new one cost? Best by phone.\n\nPage: https://terralinkweb.ca/website-check/"]);
     $ld = (int)$pdo->lastInsertId();
     log_activity('system', 'deal', $ld, 'Lead received from website form (https://terralinkweb.ca/website-check/)', $lead);
     q("INSERT INTO tasks (title, due_date, assigned_to, company_id, deal_id, division) VALUES ('Call back Mark Lindqvist — 250-555-0202', CURDATE(), ?, ?, ?, 'web')", [$admin, $lead, $ld]);

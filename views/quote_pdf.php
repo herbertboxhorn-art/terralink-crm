@@ -80,6 +80,7 @@ $gstNo = setting('gst_number');
   <tr class="g"><td>Total (CAD)</td><td class="n"><?= h(money($tot['total'])) ?></td></tr>
 </table>
 
+<?php if ($wt = web_payment_terms($qt, $tot)): ?><div class="notes"><?= h($wt) ?></div><?php endif; ?>
 <?php if ($qt['notes']): ?><div class="notes"><?= h($qt['notes']) ?></div><?php endif; ?>
 <?php if (setting('quote_terms')): ?><div class="terms"><?= h(setting('quote_terms')) ?></div><?php endif; ?>
 

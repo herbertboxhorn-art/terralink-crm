@@ -300,7 +300,7 @@ function p_home(): void {
         $d['waiting'] = (int)val("SELECT COUNT(*) FROM tickets t WHERE $w AND t.status = 'waiting'", $p);
         $d['recent'] = all("SELECT t.*, s.name site FROM tickets t LEFT JOIN sites s ON s.id = t.site_id WHERE $w ORDER BY t.status = 'closed', t.updated_at DESC LIMIT 6", $p);
     }
-    if (portal_can('perm_plans')) $d['nextVisit'] = one('SELECT sp.*, s.name site FROM service_plans sp LEFT JOIN sites s ON s.id = sp.site_id WHERE sp.company_id = ? AND sp.active = 1' . portal_site_sql($pu, 'sp.site_id') . ' ORDER BY sp.next_due LIMIT 1', [$cid]);
+    if (portal_can('perm_plans')) $d['nextVisit'] = one('SELECT sp.*, s.name site FROM service_plans sp LEFT JOIN sites s ON s.id = sp.site_id WHERE sp.company_id = ? AND sp.active = 1' . portal_site_sql($pu, 'sp.site_id') . ' AND sp.bill_only = 0 ORDER BY sp.next_due LIMIT 1', [$cid]);
     if (portal_can('perm_quotes')) $d['quotesWaiting'] = (int)val("SELECT COUNT(*) FROM quotes WHERE company_id = ? AND status = 'sent' AND (valid_until IS NULL OR valid_until >= CURDATE())", [$cid]);
     if (portal_can('perm_invoices')) {
         $d['owing'] = (float)val("SELECT COALESCE(SUM(total),0) FROM invoices WHERE company_id = ? AND status IN ('approved','sent')", [$cid]);
@@ -525,8 +525,9 @@ function p_quote_decide(int $id): void {
     mail_send(array_map(fn($e) => ['to' => $e, 'reply_to' => $pu['email'], 'subject' => "Quote {$qt['number']} $verb by {$pu['company']}",
         'html' => '<p><b>' . h($pu['name']) . '</b> (' . h($pu['company']) . ') <b>' . $verb . '</b> quote <b>' . h($qt['number']) . '</b> — ' . h($qt['title']) . ' (' . h(money($tot['total'])) . ' incl. tax) in the client portal.</p>'
             . ($reason !== '' ? '<blockquote style="margin:12px 0;padding:10px 14px;background:#f3f5f7;border-left:3px solid #FF7A1A;white-space:pre-wrap">' . h($reason) . '</blockquote>' : '')
+            . ($st === 'accepted' && $qt['division'] === 'web' ? '<p>The 50% deposit invoice is ready as a draft. Check it under Invoices and approve it.</p>' : '')
             . mail_button(app_url("/quotes/$id"), 'Open the quote')], $to));
-    flash($st === 'accepted' ? 'Thank you! Quote accepted. We\'ll be in touch to schedule the work.' : 'Quote declined. Thanks for letting us know.');
+    flash($st === 'accepted' ? 'Thank you! Quote accepted. ' . ($qt['division'] === 'web' ? 'The deposit invoice follows by email, and then we start.' : 'We\'ll be in touch to schedule the work.') : 'Quote declined. Thanks for letting us know.');
     redirect("/quotes/$id");
 }
 

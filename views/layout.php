@@ -57,6 +57,7 @@ $icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/i
   <a href="/today"<?= $active('/today') ?>><?= $icon('pin') ?>My day<?php if ($myDay): ?><em><?= $myDay ?></em><?php endif; ?></a>
   <a href="/"<?= $active('/') ?>><?= $icon('home') ?>Dashboard</a>
   <a href="/pipeline"<?= $active('/pipeline') . $active('/deals') ?>><?= $icon('pipeline') ?>Pipeline</a>
+  <?php if ($dview !== 'it'): ?><a href="/websites"<?= $active('/websites') . $active('/renewals') ?>><?= $icon('globe') ?>Websites</a><?php endif; ?>
   <a href="/companies"<?= $active('/companies') ?>><?= $icon('building') ?>Companies</a>
   <a href="/contacts"<?= $active('/contacts') ?>><?= $icon('user') ?>Contacts</a>
   <a href="/tickets"<?= $active('/tickets') ?>><?= $icon('ticket') ?>Tickets<?php if ($clientWait): ?><em class="cw" title="<?= $clientWait ?> client<?= $clientWait === 1 ? '' : 's' ?> waiting for a reply" onclick="location.href='/tickets?f=client';return false"><?= $clientWait ?></em><?php endif; ?><?php if ($openTickets): ?><em<?= $clientWait ? ' style="margin-left:4px"' : '' ?>><?= $openTickets ?></em><?php endif; ?></a>

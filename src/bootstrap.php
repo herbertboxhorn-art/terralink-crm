@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-const APP_VERSION = '1.22.0';
-const SCHEMA_VERSION = '1.22.0';
+const APP_VERSION = '1.23.0';
+const SCHEMA_VERSION = '1.23.0';
 const APP_ROOT = __DIR__ . '/..';
 
 date_default_timezone_set(getenv('APP_TZ') ?: 'America/Vancouver');
@@ -295,3 +295,4 @@ require __DIR__ . '/files.php';
 require __DIR__ . '/automation.php';
 require __DIR__ . '/portal.php';
 require __DIR__ . '/twofa.php';
+require __DIR__ . '/webwork.php';

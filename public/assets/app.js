@@ -83,8 +83,9 @@
         const from = dragged.closest('.col');
         $('.cards', col).prepend(dragged);
         const body = new URLSearchParams({ stage: col.dataset.stage, _csrf: csrf });
-        const r = await fetch(`/deals/${dragged.dataset.id}/stage`, { method: 'POST', body, headers: { Accept: 'application/json' } });
+        const r = await fetch(`/deals/${dragged.dataset.id}/${board.dataset.post || 'stage'}`, { method: 'POST', body, headers: { Accept: 'application/json' } });
         if (!r.ok) { $('.cards', from).prepend(dragged); alert('Could not move the deal. Reload and try again.'); return; }
+        if (board.dataset.post) { location.reload(); return; }   // shows what was invoiced
         recount();
       });
       $('h3', col).addEventListener('click', () => col.classList.toggle('open'));
@@ -121,6 +122,15 @@
       if (dv.value === 'web' && svc.value !== 'Other') svc.value = 'Websites';
       if (dv.value === 'it' && svc.value === 'Websites') svc.value = '';
     });
+  }
+
+  // Plan form: a plan that only bills has no visits, so those fields don't apply
+  const bo = $('form [name=bill_only]');
+  if (bo) {
+    const visit = ['next_due', 'lead_days', 'priority', 'site_id', 'assigned_to'].map(n => $(`[name=${n}]`, bo.form)?.closest('.field')).filter(Boolean);
+    const show = () => visit.forEach(f => { f.hidden = bo.checked; });
+    bo.addEventListener('change', show); show();
+    if (dv && /\/new$/.test(location.pathname)) dv.addEventListener('change', () => { bo.checked = dv.value === 'web'; show(); });
   }
 
   // Site form: "use my location" for GPS

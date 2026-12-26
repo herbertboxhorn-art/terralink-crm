@@ -13,7 +13,7 @@
 </div>
 <?php if ($addr || $s['latitude']): ?>
 <div class="quick" style="margin-bottom:18px">
-  <a href="https://maps.google.com/?q=<?= rawurlencode($s['latitude'] && $s['longitude'] ? $s['latitude'] . ',' . $s['longitude'] : $addr) ?>" target="_blank" rel="noopener"><svg class="i"><use href="/assets/icons.svg#pin"/></svg>Directions<?= $s['latitude'] ? ' (GPS)' : '' ?></a>
+  <a href="https://maps.google.com/?q=<?= rawurlencode($s['latitude'] && $s['longitude'] ? $s['latitude'] . ',' . $s['longitude'] : $addr) ?>" target="_blank" rel="noopener"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#pin"/></svg>Directions<?= $s['latitude'] ? ' (GPS)' : '' ?></a>
 </div>
 <?php endif; ?>
 

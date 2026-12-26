@@ -3,9 +3,9 @@
   <div><h1>Inventory</h1><div class="sub">Installed gear, stock on the shelf, and consumables</div></div>
   <div class="actions">
     <?php if ($tab === 'consumables'): ?>
-      <a class="btn primary" href="/consumables/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>New consumable</a>
+      <a class="btn primary" href="/consumables/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>New consumable</a>
     <?php else: ?>
-      <a class="btn primary" href="/equipment/receive"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>Receive stock</a>
+      <a class="btn primary" href="/equipment/receive"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>Receive stock</a>
       <a class="btn" href="/equipment/new">+ Single item</a>
     <?php endif; ?>
   </div>

@@ -8,9 +8,9 @@ $first = explode(' ', user()['name'])[0];
   <div><h1>Good <?= date('G') < 12 ? 'morning' : (date('G') < 17 ? 'afternoon' : 'evening') ?>, <?= h($first) ?></h1>
   <div class="sub"><?= date('l, F j') ?> · <a href="/today">Open My day →</a></div></div>
   <div class="actions">
-    <a class="btn primary" href="/deals/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>Deal</a>
-    <a class="btn" href="/tickets/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>Ticket</a>
-    <a class="btn" href="/companies/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>Company</a>
+    <a class="btn primary" href="/deals/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>Deal</a>
+    <a class="btn" href="/tickets/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>Ticket</a>
+    <a class="btn" href="/companies/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>Company</a>
   </div>
 </div>
 

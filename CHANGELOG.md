@@ -1,5 +1,10 @@
 # TerraLink CRM changelog
 
+## 1.23.1 — 2026-12-25 (test copy only, not live yet)
+- Fix: new menu icons didn't show on devices that had used the CRM before (the icon file was kept for up to 30 days). Icons are now versioned like the other files, and old copies are cleared.
+- `/api/leads` accepts `website` next to `business`, so the form on terralinkweb.ca can send the company name and the web address separately. The old form keeps working.
+- Test copy: "Load fresh demo data" is in the red bar on every page (admins).
+
 ## 1.23.0 — 2026-12-25 (test copy only, not live yet)
 - **Websites page** (menu, hidden in the IT view): a board with Design, Build, Review and Live, plus all renewals. A build starts by itself when a Web deal is won, and closes when the deal is no longer won.
 - **50% deposit, 50% at launch:** accepting a web quote makes a draft invoice for the deposit, and pressing Live makes one for the rest. Always drafts of their own, never emailed without approval. They compare with what is already invoiced, so repeated clicks, revised quotes or voided invoices never bill twice. Web quotes state the terms (PDF, portal, CRM). An accepted web quote without a deal gets one.

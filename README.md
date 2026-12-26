@@ -42,7 +42,7 @@ The live config must never set `TEST_SITE`.
 The endpoint is `POST https://crm.terralinksystems.com/api/leads`.
 
 - **Header:** `X-CRM-Key: <key>`. Admins can see the key under **Settings → Website leads API**. Store it in n8n as a Header Auth credential.
-- **Body (JSON):** the same fields the website form already sends: `name`, `business`, `phone`, `email`, `message`, `page`.
+- **Body (JSON):** `name`, `business` (company name), `website` (web address, optional), `phone`, `email`, `message`, `page`. A web address sent as `business` is still recognized and saved as the website.
 
 What it does:
 - Always creates a new company and contact, with a "possible duplicate" note when the email, phone or name matches an existing client. A public form never writes into real records.

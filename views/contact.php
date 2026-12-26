@@ -12,9 +12,9 @@
 </div>
 <div class="quick" style="margin-bottom:18px">
   <?php foreach (['mobile' => 'Mobile', 'phone' => 'Office'] as $k => $l): if ($ct[$k]): ?>
-  <a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $ct[$k])) ?>"><svg class="i"><use href="/assets/icons.svg#phone"/></svg><?= $l ?> <?= h($ct[$k]) ?></a>
+  <a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $ct[$k])) ?>"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#phone"/></svg><?= $l ?> <?= h($ct[$k]) ?></a>
   <?php endif; endforeach; ?>
-  <?php if ($ct['email']): ?><a href="mailto:<?= h($ct['email']) ?>"><svg class="i"><use href="/assets/icons.svg#mail"/></svg><?= h($ct['email']) ?></a><?php endif; ?>
+  <?php if ($ct['email']): ?><a href="mailto:<?= h($ct['email']) ?>"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#mail"/></svg><?= h($ct['email']) ?></a><?php endif; ?>
 </div>
 <div class="grid side">
   <div class="stack"><?php $etype = 'contact'; $eid = $id; require __DIR__ . '/_timeline.php'; ?></div>

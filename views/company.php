@@ -16,9 +16,9 @@
 <?php $matchCompany = $id; require __DIR__ . '/_match_notice.php'; ?>
 
 <div class="quick" style="margin-bottom:18px">
-  <?php if ($c['phone']): ?><a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $c['phone'])) ?>"><svg class="i"><use href="/assets/icons.svg#phone"/></svg><?= h($c['phone']) ?></a><?php endif; ?>
-  <?php if ($c['email']): ?><a href="mailto:<?= h($c['email']) ?>"><svg class="i"><use href="/assets/icons.svg#mail"/></svg>Email</a><?php endif; ?>
-  <?php if ($addr): ?><a href="https://maps.google.com/?q=<?= rawurlencode($addr) ?>" target="_blank" rel="noopener"><svg class="i"><use href="/assets/icons.svg#pin"/></svg>Directions</a><?php endif; ?>
+  <?php if ($c['phone']): ?><a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $c['phone'])) ?>"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#phone"/></svg><?= h($c['phone']) ?></a><?php endif; ?>
+  <?php if ($c['email']): ?><a href="mailto:<?= h($c['email']) ?>"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#mail"/></svg>Email</a><?php endif; ?>
+  <?php if ($addr): ?><a href="https://maps.google.com/?q=<?= rawurlencode($addr) ?>" target="_blank" rel="noopener"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#pin"/></svg>Directions</a><?php endif; ?>
 </div>
 
 <nav class="tabs" data-tabs>

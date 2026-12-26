@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const APP_VERSION = '1.23.0';
+const APP_VERSION = '1.23.1';
 const SCHEMA_VERSION = '1.23.0';
 const APP_ROOT = __DIR__ . '/..';
 

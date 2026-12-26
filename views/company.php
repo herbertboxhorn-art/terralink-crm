@@ -10,8 +10,10 @@
     <a class="btn" href="/tickets/new?company_id=<?= $id ?>">+ Ticket</a>
     <?php if (!is_role('tech')): ?><a class="btn" href="/quotes/new?company_id=<?= $id ?>">+ Quote</a><?php endif; ?>
     <a class="btn" href="/companies/<?= $id ?>/edit">Edit</a>
+    <?php if (is_role('admin', 'sales')): ?><a class="btn" href="/companies/<?= $id ?>/merge" title="Merge into existing customer">Merge…</a><?php endif; ?>
   </div>
 </div>
+<?php $matchCompany = $id; require __DIR__ . '/_match_notice.php'; ?>
 
 <div class="quick" style="margin-bottom:18px">
   <?php if ($c['phone']): ?><a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $c['phone'])) ?>"><svg class="i"><use href="/assets/icons.svg#phone"/></svg><?= h($c['phone']) ?></a><?php endif; ?>
@@ -77,7 +79,7 @@
     <?php if (!$deals): ?><div class="empty">No deals yet.</div><?php else: ?>
     <ul class="list"><?php foreach ($deals as $d): ?>
       <li><span class="pill <?= h($d['stage']) ?>"><?= h(STAGES[$d['stage']]) ?></span>
-        <div class="grow"><a href="/deals/<?= (int)$d['id'] ?>"><?= h($d['title']) ?></a><span class="meta"><?= h($d['service']) ?> · <?= h($d['owner'] ?? 'Unassigned') ?></span></div>
+        <div class="grow"><a href="/deals/<?= (int)$d['id'] ?>"><?= h($d['title']) ?></a><span class="meta"><?= division_tag($d) ?> <?= h($d['service']) ?> · <?= h($d['owner'] ?? 'Unassigned') ?></span></div>
         <b><?= $d['value'] > 0 ? h(money($d['value'])) : '' ?></b></li>
     <?php endforeach; ?></ul><?php endif; ?>
   </div>
@@ -101,7 +103,7 @@
     <?php if (!$tickets): ?><div class="empty">No tickets.</div><?php else: ?>
     <ul class="list"><?php foreach ($tickets as $t): ?>
       <li><span class="pill <?= h($t['status']) ?>"><?= h(TICKET_STATUS[$t['status']]) ?></span>
-        <div class="grow"><a href="/tickets/<?= (int)$t['id'] ?>"><?= h($t['subject']) ?></a><span class="meta"><?= h($t['number']) ?> · <?= h($t['assignee'] ?? 'Unassigned') ?> · <?= h(ago($t['created_at'])) ?></span></div>
+        <div class="grow"><a href="/tickets/<?= (int)$t['id'] ?>"><?= h($t['subject']) ?></a><span class="meta"><?= division_tag($t) ?> <?= h($t['number']) ?> · <?= h($t['assignee'] ?? 'Unassigned') ?> · <?= h(ago($t['created_at'])) ?></span></div>
         <?php if ($t['priority'] !== 'normal'): ?><span class="pill <?= h($t['priority']) ?>"><?= h(TICKET_PRIORITY[$t['priority']]) ?></span><?php endif; ?></li>
     <?php endforeach; ?></ul><?php endif; ?>
   </div>
@@ -113,7 +115,7 @@
     <?php if (!$quotes): ?><div class="empty">No quotes.</div><?php else: ?>
     <ul class="list"><?php foreach ($quotes as $qt): ?>
       <li><span class="pill <?= h($qt['status']) ?>"><?= h(QUOTE_STATUS[$qt['status']]) ?></span>
-        <div class="grow"><a href="/quotes/<?= (int)$qt['id'] ?>"><?= h($qt['number']) ?> — <?= h($qt['title']) ?></a><span class="meta"><?= h(fdate($qt['issued_on'])) ?></span></div>
+        <div class="grow"><a href="/quotes/<?= (int)$qt['id'] ?>"><?= h($qt['number']) ?> — <?= h($qt['title']) ?></a><span class="meta"><?= division_tag($qt) ?> <?= h(fdate($qt['issued_on'])) ?></span></div>
         <b><?= h(money($qt['subtotal'])) ?></b></li>
     <?php endforeach; ?></ul><?php endif; ?>
   </div>

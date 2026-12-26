@@ -425,6 +425,13 @@ function migrations(): array {
         '1.19.1' => function (): void {
             try { twofa_reseal_all(); } catch (\Throwable $e) { app_error_record('2fa reseal: ' . $e->getMessage(), $e->getFile(), $e->getLine()); }
         },
+        // 1.21.0 — IT / Web label on work. Everything that exists becomes IT.
+        '1.21.0' => function (): void {
+            foreach (['deals', 'quotes', 'tickets', 'tasks', 'service_plans', 'invoice_items'] as $t) {
+                if (!col_exists($t, 'division')) db()->exec("ALTER TABLE `$t` ADD COLUMN division ENUM('it','web') NOT NULL DEFAULT 'it'");
+            }
+            db()->exec("ALTER TABLE deals MODIFY service ENUM('AI Automation','Business IT','Business Phones','Hardware & Networks','Starlink & Remote Sites','Websites','Other') NOT NULL DEFAULT 'Other'");
+        },
     ];
 }
 

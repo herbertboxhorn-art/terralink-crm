@@ -17,7 +17,7 @@
     <tbody>
     <?php foreach ($plans as $p): $days = (int)floor((strtotime($p['next_due']) - strtotime('today')) / 86400); ?>
       <tr<?= $p['active'] ? '' : ' class="muted"' ?>>
-        <td><a class="row" href="/plans/<?= (int)$p['id'] ?>/edit"><?= h($p['title']) ?></a><?= $p['active'] ? '' : ' <span class="pill">Paused</span>' ?>
+        <td><a class="row" href="/plans/<?= (int)$p['id'] ?>/edit"><?= h($p['title']) ?></a> <?= division_tag($p) ?><?= $p['active'] ? '' : ' <span class="pill">Paused</span>' ?>
           <?php if ($p['last_number']): ?><br><small class="muted">Last: <a href="/tickets/<?= (int)$p['last_ticket_id'] ?>"><?= h($p['last_number']) ?></a> · <?= h(TICKET_STATUS[$p['last_status']] ?? '') ?></small><?php endif; ?></td>
         <td><a href="/companies/<?= (int)$p['company_id'] ?>"><?= h($p['company']) ?></a><?= $p['site'] ? '<br><span class="muted">' . h($p['site']) . '</span>' : '' ?></td>
         <td data-l="Every"><?= h(PLAN_EVERY[(int)$p['every_months']] ?? $p['every_months'] . ' months') ?></td>

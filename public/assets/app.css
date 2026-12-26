@@ -106,6 +106,10 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .pill.lost,.pill.declined,.pill.faulty,.pill.urgent{background:var(--bad-t);color:var(--bad)}
 .pill.high{background:var(--orange-t);color:#a64a00}
 .pill.low,.pill.retired,.pill.expired,.pill.spare{background:var(--chip);color:var(--muted)}
+.divtag{display:inline-block;font-size:11px;font-weight:700;line-height:16px;padding:0 6px;border-radius:4px;border:1px solid;letter-spacing:.02em;white-space:nowrap;vertical-align:1px}
+.divtag.it{color:var(--muted);border-color:var(--line)}
+.divtag.web{color:#5b3fc4;border-color:#c9bdf3;background:#f3f0ff}
+:root[data-theme=dark] .divtag.web{color:#c9bbff;border-color:#5a4a9c;background:#2a2350}
 .pill.ind{background:var(--chip);color:var(--chip-ink)}
 
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}

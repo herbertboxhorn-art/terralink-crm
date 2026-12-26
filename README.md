@@ -46,7 +46,7 @@ The endpoint is `POST https://crm.terralinksystems.com/api/leads`.
 
 What it does:
 - Always creates a new company and contact, with a "possible duplicate" note when the email, phone or name matches an existing client. A public form never writes into real records.
-- Creates a **New** deal with source *Website*, and guesses the service from the page URL.
+- Creates a **New** deal with source *Website*. A `page` on `https://terralinkweb.ca/` makes it a Web lead with service *Websites*; for any other page it's an IT lead and the service is guessed from the page and message.
 - Logs the activity and adds a "Call back" task for today.
 - Ignores the same person resubmitting within 10 minutes and returns the existing deal.
 

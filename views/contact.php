@@ -22,12 +22,12 @@
     <?php if ($ct['notes']): ?><div class="card"><h2>Notes</h2><p style="white-space:pre-wrap;margin:0"><?= h($ct['notes']) ?></p></div><?php endif; ?>
     <div class="card"><h2>Deals</h2>
       <?php if (!$deals): ?><div class="empty">None.</div><?php else: ?><ul class="list"><?php foreach ($deals as $d): ?>
-        <li><span class="pill <?= h($d['stage']) ?>"><?= h(STAGES[$d['stage']]) ?></span><div class="grow"><a href="/deals/<?= (int)$d['id'] ?>"><?= h($d['title']) ?></a></div></li>
+        <li><span class="pill <?= h($d['stage']) ?>"><?= h(STAGES[$d['stage']]) ?></span><div class="grow"><a href="/deals/<?= (int)$d['id'] ?>"><?= h($d['title']) ?></a> <?= division_tag($d) ?></div></li>
       <?php endforeach; ?></ul><?php endif; ?>
     </div>
     <div class="card"><h2>Tickets reported</h2>
       <?php if (!$tickets): ?><div class="empty">None.</div><?php else: ?><ul class="list"><?php foreach ($tickets as $t): ?>
-        <li><span class="pill <?= h($t['status']) ?>"><?= h(TICKET_STATUS[$t['status']]) ?></span><div class="grow"><a href="/tickets/<?= (int)$t['id'] ?>"><?= h($t['number']) ?> — <?= h($t['subject']) ?></a></div></li>
+        <li><span class="pill <?= h($t['status']) ?>"><?= h(TICKET_STATUS[$t['status']]) ?></span><div class="grow"><a href="/tickets/<?= (int)$t['id'] ?>"><?= h($t['number']) ?> — <?= h($t['subject']) ?></a> <?= division_tag($t) ?></div></li>
       <?php endforeach; ?></ul><?php endif; ?>
     </div>
   </div>

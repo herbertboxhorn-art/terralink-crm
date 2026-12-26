@@ -33,7 +33,7 @@
           <div class="tablewrap"><table class="t">
             <tbody><?php foreach ($g['items'] as $it): ?>
               <tr>
-                <td><?= h($it['description']) ?><?= $it['pst_applies'] ? ' <small class="muted">+PST</small>' : '' ?><?= $it['auto_added'] ? ' <span class="pill" style="background:#fff1e6;color:#b45309" title="Logged time that nobody billed; added at month end">auto-billed time</span>' : '' ?></td>
+                <td><?= division_tag($it) ?> <?= h($it['description']) ?><?= $it['pst_applies'] ? ' <small class="muted">+PST</small>' : '' ?><?= $it['auto_added'] ? ' <span class="pill" style="background:#fff1e6;color:#b45309" title="Logged time that nobody billed; added at month end">auto-billed time</span>' : '' ?></td>
                 <td class="num" style="white-space:nowrap"><?= h(qty_fmt($it['qty'])) ?><?= $it['unit'] ? ' ' . h($it['unit']) : '' ?> × <?= h(money($it['unit_price'])) ?></td>
                 <td class="num" style="width:110px"><b><?= h(money(round((float)$it['qty'] * (float)$it['unit_price'], 2))) ?></b></td>
                 <td class="num" style="width:44px"><?php if ($draft && !$it['ticket_id']): ?><form method="post" action="/invoices/<?= $id ?>/lines/<?= (int)$it['id'] ?>/delete" data-confirm="Remove this line?"><?= csrf_field() ?><button class="btn sm" type="submit" aria-label="Remove line">×</button></form><?php endif; ?></td>
@@ -52,6 +52,7 @@
       <details style="margin-top:12px"><summary style="cursor:pointer;font-size:14px">Add a line</summary>
         <form method="post" action="/invoices/<?= $id ?>/lines" class="actions" style="margin-top:8px;flex-wrap:wrap;gap:8px;align-items:center"><?= csrf_field() ?>
           <select name="kind" aria-label="Type" style="min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--input)"><?php foreach (ITEM_KINDS as $k => $l): ?><option value="<?= $k ?>"<?= $k === 'other' ? ' selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select>
+          <select name="division" aria-label="IT or Web" style="min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--input)"><?php $dd = company_default_division((int)$inv['company_id']); foreach (DIVISIONS as $k => $l): ?><option value="<?= $k ?>"<?= $k === $dd ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
           <input name="description" placeholder="Description" required style="flex:1 1 220px;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--input)">
           <input name="qty" type="number" step="0.01" value="1" aria-label="Quantity" style="width:80px;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--input)">
           <input name="unit" placeholder="Unit" aria-label="Unit" style="width:70px;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--input)">

@@ -32,8 +32,9 @@ function inv_log(int $invId, int $companyId, string $body): void {
 }
 
 /** Labour item used when logged time is billed automatically: managed rate for clients on a paid plan, else field rate */
-function inv_auto_labour_item(int $companyId): ?array {
-    $managed = (int)val('SELECT COUNT(*) FROM service_plans WHERE company_id = ? AND active = 1 AND fee > 0', [$companyId]) > 0;
+function inv_auto_labour_item(int $companyId, string $division = 'it'): ?array {
+    // Only a paid IT plan earns the managed rate, and only for IT work. A website care plan doesn't.
+    $managed = $division === 'it' && (int)val("SELECT COUNT(*) FROM service_plans WHERE company_id = ? AND active = 1 AND fee > 0 AND division = 'it'", [$companyId]) > 0;
     foreach ($managed ? ['LAB-MANAGED', 'LAB-FIELD'] : ['LAB-FIELD'] as $sku) {
         $c = one("SELECT * FROM catalog_items WHERE sku = ? AND active = 1", [$sku]);
         if ($c) return $c;
@@ -56,7 +57,7 @@ function inv_draft_for(array $company, string $period): int {
 /** Moves one ready ticket onto a draft invoice (auto-billing its logged time first). Returns lines added. */
 function inv_add_ticket(int $invId, array $t): int {
     $mins = ticket_unbilled_minutes($t);
-    if ($mins > 0 && ($lab = inv_auto_labour_item((int)$t['company_id']))) {
+    if ($mins > 0 && ($lab = inv_auto_labour_item((int)$t['company_id'], division_key($t['division'] ?? null)))) {
         q('INSERT INTO ticket_charges (ticket_id, catalog_id, kind, description, qty, unit, unit_price, pst_applies, minutes, created_by) VALUES (?,?,?,?,?,?,?,?,?,NULL)',
           [$t['id'], $lab['id'], 'labour', mb_substr($lab['description'] ?: $lab['name'], 0, 255), minutes_to_hours($mins), 'h', $lab['price'], (int)$lab['pst_applies'], $mins]);
         $autoId = (int)db()->lastInsertId();
@@ -67,8 +68,8 @@ function inv_add_ticket(int $invId, array $t): int {
     $n = 0;
     $autoId ??= 0;
     foreach (all('SELECT * FROM ticket_charges WHERE ticket_id = ? AND invoice_id IS NULL ORDER BY id', [$t['id']]) as $c) {
-        q('INSERT INTO invoice_items (invoice_id, position, kind, description, qty, unit, unit_price, pst_applies, ticket_id, charge_id, auto_added) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-          [$invId, ++$pos, $c['kind'], $c['description'], $c['qty'], $c['unit'], $c['unit_price'], $c['pst_applies'], $t['id'], $c['id'], (int)($autoId && $autoId === (int)$c['id'])]);
+        q('INSERT INTO invoice_items (invoice_id, position, kind, description, qty, unit, unit_price, pst_applies, ticket_id, charge_id, auto_added, division) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+          [$invId, ++$pos, $c['kind'], $c['description'], $c['qty'], $c['unit'], $c['unit_price'], $c['pst_applies'], $t['id'], $c['id'], (int)($autoId && $autoId === (int)$c['id']), division_key($t['division'] ?? null)]);
         q('UPDATE ticket_charges SET invoice_id = ? WHERE id = ?', [$invId, $c['id']]);
         $n++;
     }
@@ -98,9 +99,9 @@ function invoices_generate(string $period): array {
                 if ($done) continue;
                 $invId ??= inv_draft_for($co, $period);
                 $pos = (int)val('SELECT COALESCE(MAX(position), 0) FROM invoice_items WHERE invoice_id = ?', [$invId]);
-                q('INSERT INTO invoice_items (invoice_id, position, kind, description, qty, unit, unit_price, pst_applies, plan_id, plan_period) VALUES (?,?,?,?,?,?,?,?,?,?)', [
+                q('INSERT INTO invoice_items (invoice_id, position, kind, description, qty, unit, unit_price, pst_applies, plan_id, plan_period, division) VALUES (?,?,?,?,?,?,?,?,?,?,?)', [
                     $invId, $pos + 1, 'other', mb_substr('Service plan: ' . $p['title'] . ($p['site'] ? ' — ' . $p['site'] : '') . ' — ' . inv_month_label($period), 0, 255),
-                    1, 'mo', round((float)$p['fee'] / max(1, (int)$p['every_months']), 2), 0, $p['id'], $period]);
+                    1, 'mo', round((float)$p['fee'] / max(1, (int)$p['every_months']), 2), 0, $p['id'], $period, division_key($p['division'] ?? null)]);
                 $lines++;
             }
             // Ready-to-bill tickets
@@ -226,8 +227,8 @@ function h_invoice_line_add(int $id): void {
     if ($desc === '' || !is_numeric($price)) { flash('Enter a description and a unit price.', 'bad'); redirect("/invoices/$id#lines"); }
     $kind = (string)post('kind', 'other');
     $pos = (int)val('SELECT COALESCE(MAX(position), 0) FROM invoice_items WHERE invoice_id = ?', [$id]);
-    q('INSERT INTO invoice_items (invoice_id, position, kind, description, qty, unit, unit_price, pst_applies) VALUES (?,?,?,?,?,?,?,?)',
-      [$id, $pos + 1, isset(ITEM_KINDS[$kind]) ? $kind : 'other', mb_substr($desc, 0, 255), $qty, str_or_null(mb_substr((string)post('unit'), 0, 20)), round((float)$price, 2), post('pst') ? 1 : 0]);
+    q('INSERT INTO invoice_items (invoice_id, position, kind, description, qty, unit, unit_price, pst_applies, division) VALUES (?,?,?,?,?,?,?,?,?)',
+      [$id, $pos + 1, isset(ITEM_KINDS[$kind]) ? $kind : 'other', mb_substr($desc, 0, 255), $qty, str_or_null(mb_substr((string)post('unit'), 0, 20)), round((float)$price, 2), post('pst') ? 1 : 0, division_key(post('division'), company_default_division((int)$inv['company_id']))]);
     invoice_recalc($id);
     inv_log($id, (int)$inv['company_id'], 'Line added: ' . qty_fmt($qty) . ' × ' . $desc . ' @ ' . money($price));
     flash('Line added.');

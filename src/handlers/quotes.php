@@ -49,12 +49,12 @@ function h_quote_form(int $id = 0): void {
     $row = $id ? one('SELECT * FROM quotes WHERE id = ?', [$id]) : [
         'company_id' => int_or_null(get('company_id')), 'deal_id' => int_or_null(get('deal_id')),
         'issued_on' => date('Y-m-d'), 'valid_until' => date('Y-m-d', strtotime("+$validDays days")),
-        'gst_rate' => '5', 'pst_rate' => '7'];
+        'gst_rate' => '5', 'pst_rate' => '7', 'division' => division_key(get('division'), company_default_division(int_or_null(get('company_id'))))];
     if ($id && !$row) not_found();
     if (!$id && $row['deal_id'] && !$row['company_id']) $row['company_id'] = entity_company('deal', (int)$row['deal_id']);
     if (!$id && $row['deal_id']) {
-        $d = one('SELECT title, contact_id FROM deals WHERE id = ?', [$row['deal_id']]);
-        if ($d) { $row['title'] = $d['title']; $row['contact_id'] = $d['contact_id']; }
+        $d = one('SELECT title, contact_id, division FROM deals WHERE id = ?', [$row['deal_id']]);
+        if ($d) { $row['title'] = $d['title']; $row['contact_id'] = $d['contact_id']; $row['division'] = $d['division']; }
     }
     foreach (['gst_rate', 'pst_rate'] as $k) if (isset($row[$k])) $row[$k] = (string)(float)$row[$k];
     $items = $id ? all('SELECT * FROM quote_items WHERE quote_id = ? ORDER BY position, id', [$id]) : [];
@@ -63,6 +63,7 @@ function h_quote_form(int $id = 0): void {
     $errors = [];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         [$vals, $errors] = collect_fields($def);
+        if ($vals['deal_id']) $vals['division'] = division_key(val('SELECT division FROM deals WHERE id = ?', [$vals['deal_id']]));
         $items = read_items();
         if (!$items) $errors['_items'] = 'Add at least one line item.';
         if (!$errors) {
@@ -227,9 +228,9 @@ function h_quote_duplicate(int $id): void {
     [$qt, $items] = load_quote($id);
     $validDays = (int)setting('quote_valid_days', '30');
     $num = next_number('quote');
-    q('INSERT INTO quotes (number, company_id, contact_id, deal_id, title, status, issued_on, valid_until, gst_rate, pst_rate, notes, created_by)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [$num, $qt['company_id'], $qt['contact_id'], $qt['deal_id'], $qt['title'] . ' (rev)', 'draft',
-       date('Y-m-d'), date('Y-m-d', strtotime("+$validDays days")), $qt['gst_rate'], $qt['pst_rate'], $qt['notes'], uid()]);
+    q('INSERT INTO quotes (number, company_id, contact_id, deal_id, title, status, issued_on, valid_until, gst_rate, pst_rate, notes, created_by, division)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', [$num, $qt['company_id'], $qt['contact_id'], $qt['deal_id'], $qt['title'] . ' (rev)', 'draft',
+       date('Y-m-d'), date('Y-m-d', strtotime("+$validDays days")), $qt['gst_rate'], $qt['pst_rate'], $qt['notes'], uid(), $qt['division']]);
     $nid = (int)db()->lastInsertId();
     foreach ($items as $it) {
         q('INSERT INTO quote_items (quote_id, catalog_id, position, kind, description, qty, unit, unit_price, pst_applies) VALUES (?,?,?,?,?,?,?,?,?)',

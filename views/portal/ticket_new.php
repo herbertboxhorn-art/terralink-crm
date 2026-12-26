@@ -4,6 +4,9 @@
 <div class="card" style="max-width:780px">
   <form method="post" action="/tickets/new" enctype="multipart/form-data"  class="form"><?= csrf_field() ?>
     <div class="field wide"><label>What's the problem? <b>*</b></label><input name="subject" maxlength="190" value="<?= h($row['subject']) ?>" placeholder="e.g. Wi-Fi down in the shop, printer offline" required autofocus><?= $e('subject') ?></div>
+    <?php if ($askWeb && !$equip): ?>
+    <div class="field"><label>What is it about?</label><select name="division"><option value="it"<?= $row['division'] === 'it' ? ' selected' : '' ?>>IT, internet or phones</option><option value="web"<?= $row['division'] === 'web' ? ' selected' : '' ?>>Our website</option></select></div>
+    <?php endif; ?>
     <?php if ($sites): ?>
     <div class="field"><label>Site</label><select name="site_id"><option value="">— Not sure / general —</option>
       <?php foreach ($sites as $s): ?><option value="<?= (int)$s['id'] ?>"<?= (int)$row['site_id'] === (int)$s['id'] ? ' selected' : '' ?>><?= h($s['name']) ?></option><?php endforeach; ?></select></div>

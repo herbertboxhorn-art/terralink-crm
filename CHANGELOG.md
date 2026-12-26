@@ -1,5 +1,17 @@
 # TerraLink CRM changelog
 
+## 1.21.0 — 2026-12-25 (test copy only, not live yet)
+- **IT / Web label** on deals, quotes, tickets, tasks, service plans and invoice lines, shown as a small tag. Everything that existed becomes IT. Companies, contacts, sites, notes and portal logins have no label: they're shared.
+- Work on a deal or ticket follows its label: linked quotes and tasks, plan tickets and invoice lines. Changing a label also updates lines on draft invoices, never on sent ones.
+- New service **Websites** (always Web).
+- **Leads from terralinkweb.ca** are filed as Web / Websites whatever words the message contains, and the visitor's web address is saved as the company's website. The same person writing to both websites within 10 minutes now gets two leads. `/api/leads` keeps its answer (`ok`, `deal_id`) and adds `division`.
+- **Merge into existing customer** (admin and sales): suggests companies with the same email, phone, website or name, shows what moves, and never overwrites the real customer's details. Moved portal logins are switched off until checked. A company with issued invoices can't be merged away.
+- Client portal: clients with website work choose "IT, internet or phones" or "Our website" when they open a ticket.
+- Fix: a paid website care plan would have given the client the cheaper managed rate on IT hours billed automatically at month end. Only IT plans count now.
+- Fix: My day had no space between the "Nothing assigned" card and the row below.
+- CSV exports of deals, quotes, tickets and invoice lines have an "IT or Web" column at the end.
+- Schema: `division` on deals, quotes, tickets, tasks, service_plans, invoice_items; `Websites` added to `deals.service`.
+
 ## 1.20.0 — 2026-12-25 (test copy only, not live yet)
 - Test copy at crm-test.terralinksystems.com and portal-test.terralinksystems.com, switched on with `TEST_SITE` in that site's own config: TEST bar on every page, hidden from search engines, emails go to a test inbox (`/test`) and are never sent, demo data at the press of a button, and it refuses any database whose name doesn't contain "test".
 - No change to the live CRM's behaviour and no schema change.

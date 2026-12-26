@@ -3,10 +3,10 @@
 $sections = [
   'companies' => ['Companies', fn($r) => ['/companies/' . $r['id'], $r['name'], implode(' · ', array_filter([$r['industry'], $r['town']]))]],
   'contacts'  => ['Contacts', fn($r) => ['/contacts/' . $r['id'], contact_name($r), implode(' · ', array_filter([$r['company'], $r['email'], $r['mobile'] ?: $r['phone']]))]],
-  'deals'     => ['Deals', fn($r) => ['/deals/' . $r['id'], $r['title'], STAGES[$r['stage']] . ($r['company'] ? ' · ' . $r['company'] : '')]],
-  'tickets'   => ['Tickets', fn($r) => ['/tickets/' . $r['id'], $r['number'] . ' — ' . $r['subject'], TICKET_STATUS[$r['status']] . ' · ' . $r['company']]],
+  'deals'     => ['Deals', fn($r) => ['/deals/' . $r['id'], $r['title'], DIVISIONS[division_key($r['division'])] . ' · ' . STAGES[$r['stage']] . ($r['company'] ? ' · ' . $r['company'] : '')]],
+  'tickets'   => ['Tickets', fn($r) => ['/tickets/' . $r['id'], $r['number'] . ' — ' . $r['subject'], DIVISIONS[division_key($r['division'])] . ' · ' . TICKET_STATUS[$r['status']] . ' · ' . $r['company']]],
   'equipment' => ['Equipment', fn($r) => [$r['site_id'] ? '/sites/' . $r['site_id'] : '/equipment/' . $r['id'] . '/edit', trim($r['category'] . ' ' . $r['make'] . ' ' . $r['model']), implode(' · ', array_filter([$r['company'] ?? 'In stock' . ($r['stock_location'] ? ' (' . $r['stock_location'] . ')' : ''), $r['site'], $r['serial'] ? 'S/N ' . $r['serial'] : null, $r['mac'], $r['ip_address']]))]],
-  'quotes'    => ['Quotes', fn($r) => ['/quotes/' . $r['id'], $r['number'] . ' — ' . $r['title'], QUOTE_STATUS[$r['status']] . ' · ' . $r['company']]],
+  'quotes'    => ['Quotes', fn($r) => ['/quotes/' . $r['id'], $r['number'] . ' — ' . $r['title'], DIVISIONS[division_key($r['division'])] . ' · ' . QUOTE_STATUS[$r['status']] . ' · ' . $r['company']]],
 ];
 $any = false;
 ?>

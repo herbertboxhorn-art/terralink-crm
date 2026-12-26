@@ -1,5 +1,10 @@
 # TerraLink CRM changelog
 
+## 1.20.0 — 2026-12-25 (test copy only, not live yet)
+- Test copy at crm-test.terralinksystems.com and portal-test.terralinksystems.com, switched on with `TEST_SITE` in that site's own config: TEST bar on every page, hidden from search engines, emails go to a test inbox (`/test`) and are never sent, demo data at the press of a button, and it refuses any database whose name doesn't contain "test".
+- No change to the live CRM's behaviour and no schema change.
+- `CLAUDE.md` with the rules for IT and Web in one CRM. README: website leads always create a new company.
+
 ## 1.19.1 — 2026-12-08
 - Security: Hostinger PHP hardened for crm.terralinksystems.com (sodium extension enabled; expose_php Off; session strict mode, Secure/HttpOnly/SameSite=Lax cookies at PHP level)
 - 2FA secrets saved while sodium was off (stored as `p:`) are now encrypted. This runs once as a migration and again on every daily job.

@@ -24,14 +24,6 @@
     cb.addEventListener('change', () => { tl?.classList.toggle('hide-system', cb.checked); try { localStorage.setItem('tl-hide-system', cb.checked ? '1' : '0'); } catch (e) {} });
   });
 
-  // Portal login presets <-> permission ticks
-  $$('[data-preset]').forEach(sel => {
-    const boxes = $$('.perms input[type=checkbox]:not([name="site_ids[]"])', sel.form);
-    const apply = () => { const o = sel.selectedOptions[0]; if (!o?.dataset.perms) return; const on = o.dataset.perms.split(','); boxes.forEach(b => b.checked = on.includes(b.name)); };
-    sel.addEventListener('change', apply); apply();
-    boxes.forEach(b => b.addEventListener('change', () => { sel.value = ''; }));
-  });
-
   // All / IT / Web on a page it doesn't filter: remember it without reloading, so a half-filled form isn't lost
   const ds = $('.dswitch[data-stay]');
   if (ds) ds.addEventListener('submit', async e => {

@@ -1,5 +1,12 @@
 # TerraLink CRM changelog
 
+## 1.25.0 — 2026-12-26
+- **Portal logins** page in the menu: every client login on one page, with a plain status (Works, Waiting for them, Link expired, No link sent yet, Blocked) and the button that helps.
+- **Giving access** is one short form: pick the person, pick one of three levels (Support only / Manager, no prices / Owner, everything) or tick it yourself. Also from a company's Client portal tab and from a contact.
+- **A login's page** starts with what they need to sign in: send a link, reset the 6-digit code, block or unblock.
+- Changing a login's email now sends the new link by itself.
+- Existing logins keep exactly the access they have.
+
 ## 1.24.1 — 2026-12-25
 - **Live since 2026-12-25**, together with 1.20.0 to 1.24.0 below.
 - Only web emails carry their own sender name. IT emails keep the sender name they have today.

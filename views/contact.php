@@ -7,6 +7,7 @@
   </div>
   <div class="actions">
     <?php if ($ct['company_id']): ?><a class="btn" href="/deals/new?company_id=<?= (int)$ct['company_id'] ?>">+ Deal</a><?php endif; ?>
+    <?php if ($ct['company_id'] && is_role('admin', 'sales')): $pl = val('SELECT id FROM portal_users WHERE contact_id = ? OR (company_id = ? AND email = LOWER(?)) LIMIT 1', [$id, (int)$ct['company_id'], (string)$ct['email']]); ?><a class="btn" href="<?= $pl ? '/portal-users/' . (int)$pl . '/edit' : '/portal-logins/new?company=' . (int)$ct['company_id'] . '&amp;contact=' . $id ?>"><?= $pl ? 'Portal login' : 'Give portal access' ?></a><?php endif; ?>
     <a class="btn" href="/contacts/<?= $id ?>/edit">Edit</a>
   </div>
 </div>

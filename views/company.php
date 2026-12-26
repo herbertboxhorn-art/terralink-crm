@@ -123,35 +123,19 @@
 </section><?php endif; ?>
 
 <section data-tabpanel="portal">
-  <div class="grid side">
-    <div class="card">
-      <div class="cardhead"><h2>Portal logins</h2><a href="<?= h(portal_url()) ?>" target="_blank" rel="noopener"><?= h(preg_replace('#^https?://#', '', portal_url())) ?> ↗</a></div>
-      <?php if (!$portalUsers): ?><div class="empty">No one at <?= h($c['name']) ?> can sign in to the client portal yet. Add a login on the right.</div><?php else: ?>
-      <ul class="list"><?php foreach ($portalUsers as $p): ?>
-        <li><?= avatar($p['name'], $p['id']) ?>
-          <div class="grow"><a href="/portal-users/<?= (int)$p['id'] ?>/edit"><?= h($p['name']) ?></a><?= $p['is_admin'] ? ' <span class="pill new">Portal admin</span>' : '' ?><?= !$p['active'] ? ' <span class="pill">Disabled</span>' : '' ?>
-            <span class="meta"><?= h($p['email']) ?> · <?= h(portal_perm_summary($p)) ?></span>
-            <span class="meta"><?= $p['last_login_at'] ? 'Last signed in ' . h(ago($p['last_login_at'])) : ($p['invited_at'] ? 'Invited ' . h(ago($p['invited_at'])) . ', not signed in yet' : 'Not invited yet') ?></span></div>
-          <?php if (is_role('admin', 'sales')): ?><a class="btn sm" href="/portal-users/<?= (int)$p['id'] ?>/edit">Edit</a><?php endif; ?></li>
-      <?php endforeach; ?></ul><?php endif; ?>
-    </div>
-    <?php if (is_role('admin', 'sales')): ?>
-    <div class="card">
-      <h2>Add a portal login</h2>
-      <form method="post" action="/companies/<?= $id ?>/portal-users" class="form" style="grid-template-columns:1fr" autocomplete="off"><?= csrf_field() ?>
-        <div class="field"><label>From a contact</label><select name="contact_id"><option value="">— Type a name and email below —</option>
-          <?php foreach ($contacts as $ct): if (!$ct['email']) continue; ?><option value="<?= (int)$ct['id'] ?>"><?= h(contact_name($ct)) ?> · <?= h($ct['email']) ?></option><?php endforeach; ?></select></div>
-        <div class="field"><label>Name</label><input name="name" placeholder="Leave blank when picking a contact"></div>
-        <div class="field"><label>Email (their login)</label><input type="email" name="email" placeholder="Leave blank when picking a contact"></div>
-        <div class="field"><label>Access</label><select name="preset" data-preset>
-          <?php foreach (PORTAL_PRESETS as $k => $p): ?><option value="<?= $k ?>" data-perms="<?= h(implode(',', $p['perms'])) ?>"><?= h($p['label']) ?></option><?php endforeach; ?>
-          <option value="">Custom (tick below)</option></select></div>
-        <details><summary class="muted" style="cursor:pointer">Custom permissions &amp; site limits</summary><?php $pp = ['perm_tickets' => 1]; $grantable = null; $siteList = $sites; $siteLimit = null; require __DIR__ . '/_portal_perms.php'; ?></details>
-        <div class="field check"><label><input type="checkbox" name="invite" value="1" checked> Email them an invite now</label></div>
-        <button class="btn primary" type="submit">Add login</button>
-      </form>
-      <p class="muted" style="font-size:13px;margin:12px 0 0">Tickets only: their own tickets. Operations: all tickets, sites, plans, no prices. Full access: also quotes, invoices, and they can add colleagues themselves.</p>
-    </div>
-    <?php endif; ?>
+  <div class="card">
+    <div class="cardhead"><h2>Who can sign in</h2><?php if (is_role('admin', 'sales')): ?><a href="/portal-logins">All portal logins →</a><?php endif; ?></div>
+    <?php if (!$portalUsers): ?><div class="empty">Nobody at <?= h($c['name']) ?> can sign in to the client portal yet.</div><?php else: ?>
+    <ul class="list"><?php $back = 'company'; $showCompany = false; foreach ($portalUsers as $p) require __DIR__ . '/_portal_row.php'; ?></ul><?php endif; ?>
   </div>
+  <?php if (is_role('admin', 'sales')): ?>
+  <div class="card" style="margin-top:16px">
+    <div class="cardhead"><h2>Give access</h2></div>
+    <ul class="list"><?php foreach (portal_contacts_without_login($id) as $x): ?>
+      <li><?= avatar(contact_name($x), $x['id']) ?><div class="grow"><b><?= h(contact_name($x)) ?></b><span class="meta"><?= h(implode(' · ', array_filter([$x['title'], $x['email'] ?: 'no email yet']))) ?></span></div>
+        <a class="btn sm" href="/portal-logins/new?company=<?= $id ?>&amp;contact=<?= (int)$x['id'] ?>">Give access</a></li><?php endforeach; ?>
+      <li><div class="grow"><b>Someone else</b><span class="meta">Type a name and email</span></div><a class="btn sm" href="/portal-logins/new?company=<?= $id ?>&amp;someone=1">Give access</a></li>
+    </ul>
+  </div>
+  <?php endif; ?>
 </section>

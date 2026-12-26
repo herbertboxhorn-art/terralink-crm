@@ -23,7 +23,7 @@
     <div class="card" id="lines">
       <h2>Lines</h2>
       <?php if (!$groups): ?><div class="empty">No lines.</div><?php endif; ?>
-      <?php foreach ($groups as $g): ?>
+      <?php foreach ($sections as $sec): if ($sec['heading']): ?><div class="invsec"><span><?= h($sec['title']) ?></span><b><?= h(money($sec['subtotal'])) ?></b></div><?php endif; foreach ($sec['groups'] as $g): ?>
         <div style="margin-top:14px">
           <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
             <b><?php if ($g['ticket_id']): ?><a href="/tickets/<?= (int)$g['ticket_id'] ?>#charges"><?= h($g['title']) ?></a><?php else: ?><?= h($g['title']) ?><?php endif; ?></b>
@@ -41,7 +41,7 @@
             <?php endforeach; ?></tbody>
           </table></div>
         </div>
-      <?php endforeach; ?>
+      <?php endforeach; endforeach; ?>
       <dl class="kv" style="max-width:320px;margin:16px 0 0 auto">
         <dt>Subtotal</dt><dd class="num"><?= h(money($tot['subtotal'])) ?></dd>
         <dt>GST <?= qty_fmt($inv['gst_rate']) ?>%</dt><dd class="num"><?= h(money($tot['gst'])) ?></dd>

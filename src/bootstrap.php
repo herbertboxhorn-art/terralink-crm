@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-const APP_VERSION = '1.23.1';
-const SCHEMA_VERSION = '1.23.0';
+const APP_VERSION = '1.24.0';
+const SCHEMA_VERSION = '1.24.0';
 const APP_ROOT = __DIR__ . '/..';
 
 date_default_timezone_set(getenv('APP_TZ') ?: 'America/Vancouver');
@@ -289,6 +289,7 @@ function json_out(mixed $data, int $code = 200): never {
 
 require __DIR__ . '/constants.php';
 require __DIR__ . '/division.php';
+require __DIR__ . '/brand.php';
 require __DIR__ . '/forms.php';
 require __DIR__ . '/services.php';
 require __DIR__ . '/files.php';

@@ -1,5 +1,13 @@
 # TerraLink CRM changelog
 
+## 1.24.0 — 2026-12-25 (test copy only, not live yet)
+- **TerraLink Web look** (name, logo, hello@terralinkweb.ca) on web quotes, on invoices that hold only web work, on work summaries of web tickets, and on the emails about them. Company name, address, phone and GST number come from the same settings as before, so a new registered name is changed once.
+- **Clients with IT and Web** get one TerraLink invoice with two sections, each with its own subtotal.
+- Replies to emailed web quotes go to hello@terralinkweb.ca. Web quotes have their own terms text.
+- Settings → TerraLink Web: name, email, "part of" or "a division of", quote terms.
+- IT quotes, invoices, work summaries and emails look exactly as before.
+- The CRM now tells n8n the sender name (`from_name`). The n8n workflow has to use it before clients see "TerraLink Web" as the sender.
+
 ## 1.23.1 — 2026-12-25 (test copy only, not live yet)
 - Fix: new menu icons didn't show on devices that had used the CRM before (the icon file was kept for up to 30 days). Icons are now versioned like the other files, and old copies are cleared.
 - `/api/leads` accepts `website` next to `business`, so the form on terralinkweb.ca can send the company name and the web address separately. The old form keeps working.

@@ -1,5 +1,5 @@
 <?php
-$logo = 'data:image/svg+xml;base64,' . base64_encode(file_get_contents(APP_ROOT . '/public/assets/favicon.svg'));
+$b = brand($t['division']);
 $addr = implode(', ', array_filter([$t['c_address'], $t['c_town'], $t['c_province']]));
 $siteAddr = implode(', ', array_filter([$t['s_address'] ?? null, $t['s_town'] ?? null]));
 $gstNo = setting('gst_number');
@@ -8,10 +8,10 @@ $gstNo = setting('gst_number');
 <style>
   @page { margin: 0.55in 0.6in 0.7in; }
   body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; color: #14212c; }
-  .bar { background: #0F1A24; color: #fff; padding: 16px 20px; border-bottom: 4px solid #FF7A1A; }
+  .bar { background: <?= $b['dark'] ?>; color: #fff; padding: 16px 20px; border-bottom: 4px solid <?= $b['accent'] ?>; }
   .bar table { width: 100%; border-collapse: collapse; }
   .bar .co { font-size: 18pt; font-weight: bold; letter-spacing: .5px; }
-  .bar .co span { color: #FF7A1A; }
+  .bar .co span { color: <?= $b['accent'] ?>; }
   .bar .meta { text-align: right; font-size: 9.5pt; color: #c3d0db; line-height: 1.5; }
   .bar .meta b { color: #fff; font-size: 14pt; display: block; letter-spacing: 1px; }
   .two { width: 100%; margin: 22px 0 18px; border-collapse: collapse; }
@@ -27,7 +27,7 @@ $gstNo = setting('gst_number');
   .tot td { padding: 4px 8px; }
   .tot td.n { text-align: right; }
   .tot .g td { border-top: 2px solid #14212c; font-weight: bold; font-size: 13pt; padding-top: 8px; }
-  .notes { margin-top: 24px; padding: 12px 14px; background: #f3f5f7; border-left: 3px solid #FF7A1A; white-space: pre-wrap; }
+  .notes { margin-top: 24px; padding: 12px 14px; background: #f3f5f7; border-left: 3px solid <?= $b['accent'] ?>; white-space: pre-wrap; }
   .terms { margin-top: 18px; font-size: 8.5pt; color: #5d6f7e; white-space: pre-wrap; }
   .sign { margin-top: 36px; width: 100%; border-collapse: collapse; }
   .sign td { width: 50%; padding-right: 30px; font-size: 9pt; color: #5d6f7e; }
@@ -37,11 +37,11 @@ $gstNo = setting('gst_number');
   .log td { padding: 6px 8px; border-bottom: 1px solid #dde3e8; vertical-align: top; font-size: 9.5pt; }
   .log td.d { width: 22%; color: #5d6f7e; white-space: nowrap; }
   h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: .8px; color: #40525f; margin: 18px 0 8px; }
-  .nc { margin-top: 12px; padding: 10px 14px; background: #f3f5f7; border-left: 3px solid #FF7A1A; }
+  .nc { margin-top: 12px; padding: 10px 14px; background: #f3f5f7; border-left: 3px solid <?= $b['accent'] ?>; }
 </style></head>
 <body>
 <div class="bar"><table><tr>
-  <td><img src="<?= $logo ?>" width="34" height="34" style="vertical-align:middle;margin-right:8px"><span class="co"><?= h(setting('company_name', 'TerraLink Systems')) ?></span></td>
+  <td><?= brand_pdf_logo($b) ?></td>
   <td class="meta"><b>WORK SUMMARY</b>Ticket <?= h($t['number']) ?><br>Opened <?= h(fdate($t['created_at'])) ?><?php if ($t['closed_at']): ?><br>Completed <?= h(fdate($t['closed_at'])) ?><?php endif; ?></td>
 </tr></table></div>
 
@@ -55,9 +55,10 @@ $gstNo = setting('gst_number');
   </td>
   <td>
     <div class="lbl">From</div>
-    <b><?= h(setting('company_name')) ?></b><br>
+    <b><?= h($b['name']) ?></b><br>
+    <?php if ($b['part_of']): ?><?= h(ucfirst($b['part_of'])) ?><br><?php endif; ?>
     <?= h(setting('company_address')) ?><br>
-    <?= h(setting('company_phone')) ?> · <?= h(setting('company_email')) ?>
+    <?= h($b['phone']) ?> · <?= h($b['email']) ?>
     <?php if ($gstNo): ?><br>GST # <?= h($gstNo) ?><?php endif; ?>
     <?php if ($t['assignee']): ?><br>Technician: <?= h($t['assignee']) ?><?php endif; ?>
   </td>
@@ -105,5 +106,5 @@ $gstNo = setting('gst_number');
   <td><div class="line"></div>Date</td>
 </tr></table>
 
-<div class="foot"><?= h(setting('company_name')) ?> · <?= h(setting('company_address')) ?> · <?= h(setting('company_phone')) ?> · <?= h(setting('company_email')) ?></div>
+<div class="foot"><?= h($b['name']) ?><?= $b['part_of'] ? ', ' . h($b['part_of']) : '' ?> · <?= h($b['address']) ?> · <?= h($b['phone']) ?> · <?= h($b['email']) ?></div>
 </body></html>

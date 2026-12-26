@@ -376,7 +376,7 @@ function p_ticket_new(): void {
                     . '<p><b>' . h($row['subject']) . '</b><br>Priority: ' . h(TICKET_PRIORITY[$row['priority']]) . ($site ? ' · Site: ' . h($site) : '') . ($n ? " · $n file" . ($n === 1 ? '' : 's') : '') . '</p>'
                     . '<blockquote style="margin:12px 0;padding:10px 14px;background:#f3f5f7;border-left:3px solid #FF7A1A;white-space:pre-wrap">' . h($row['description']) . '</blockquote>'
                     . mail_button(app_url("/tickets/$id"), 'Open in the CRM')];
-            $staff[] = ['to' => $pu['email'], 'subject' => "We got your request: $num {$row['subject']}",
+            $staff[] = ['to' => $pu['email'], 'brand' => $row['division'], 'subject' => "We got your request: $num {$row['subject']}",
                 'html' => '<p>Hi ' . h(explode(' ', $pu['name'])[0]) . ',</p><p>Thanks, your ticket <b>' . h($num) . '</b> is in. We\'ll reply in the portal and by email.</p>'
                     . '<p>For anything urgent, call us at <b>' . h(setting('company_phone')) . '</b>.</p>' . mail_button(portal_url("/tickets/$id"), 'View your ticket')];
             mail_send($staff);

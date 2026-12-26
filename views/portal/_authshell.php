@@ -11,8 +11,9 @@
 <body>
 <div class="login2">
   <aside class="brandside">
-    <div class="lg"><img src="/assets/favicon.svg" alt="" width="44" height="44"><div><?= h(setting('company_name', 'TerraLink Systems')) ?><small>Client portal</small></div></div>
-    <div><h2>Your IT, <em>in one place</em>.</h2><p>Open and follow support tickets, check your equipment and service visits, and see quotes and invoices, whenever it suits you.</p></div>
+    <div><div class="lg"><img src="/assets/favicon.svg" alt="" width="44" height="44"><div><?= h(setting('company_name', 'TerraLink Systems')) ?><small>Client portal</small></div></div>
+    <?php require __DIR__ . '/../_divisions.php'; ?></div>
+    <div><h2>Your IT and website, <em>in one place</em>.</h2><p>Open and follow support tickets, check your equipment and service visits, and see quotes and invoices, whenever it suits you.</p></div>
     <div class="ft">Need help now? <?= h(setting('company_phone', '778-648-2400')) ?> · <?= h(setting('company_email', 'info@terralinksystems.com')) ?></div>
   </aside>
   <main class="formside"><div class="box"><?= $inner ?>

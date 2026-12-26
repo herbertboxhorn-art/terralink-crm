@@ -1,6 +1,10 @@
 # TerraLink CRM changelog
 
-## 1.25.0 — 2026-12-26 (test copy only, not live yet)
+## 1.25.1 — 2026-12-26 (test copy only, not live yet)
+- The sign-in pages of the CRM and the client portal show both divisions, TerraLink IT and TerraLink Web, under the company name.
+- Portal headline: "Your IT and website, in one place".
+
+## 1.25.0 — 2026-12-26
 - **Portal logins** page in the menu: every client login on one page, with a plain status (Works, Waiting for them, Link expired, No link sent yet, Blocked) and the button that helps.
 - **Giving access** is one short form: pick the person, pick one of three levels (Support only / Manager, no prices / Owner, everything) or tick it yourself. Also from a company's Client portal tab and from a contact.
 - **A login's page** starts with what they need to sign in: send a link, reset the 6-digit code, block or unblock.

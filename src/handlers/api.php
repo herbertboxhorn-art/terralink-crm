@@ -71,11 +71,13 @@ function api_create_lead(): void {
     if ($phone === '' && $email === '') json_out(['error' => 'phone or email required'], 422);
 
     // Duplicate guard: same email/phone within 10 minutes → return the existing lead
-    $match = []; $p = [];
+    // Per division: someone who writes to both websites gets two leads
+    $division = division_from_page($page);
+    $match = []; $p = [$division];
     if ($email !== '') { $match[] = 'ct.email = ?'; $p[] = $email; }
     if ($phone !== '') { $match[] = 'ct.phone = ?'; $p[] = $phone; }
     $dupe = val("SELECT d.id FROM deals d JOIN contacts ct ON ct.id = d.contact_id
-                 WHERE d.source = 'website' AND d.created_at > NOW() - INTERVAL 10 MINUTE
+                 WHERE d.source = 'website' AND d.division = ? AND d.created_at > NOW() - INTERVAL 10 MINUTE
                    AND (" . implode(' OR ', $match) . ") ORDER BY d.id DESC LIMIT 1", $p);
     if ($dupe) json_out(['ok' => true, 'deal_id' => (int)$dupe, 'duplicate' => true]);
 
@@ -89,26 +91,29 @@ function api_create_lead(): void {
         if (!$match && $phone !== '') $match = one('SELECT ct.id, ct.company_id, c.name FROM contacts ct JOIN companies c ON c.id = ct.company_id WHERE ct.phone = ? OR ct.mobile = ? ORDER BY ct.id LIMIT 1', [$phone, $phone]);
         $companyName = $business !== '' ? $business : $name;
         if (!$match) $match = one('SELECT NULL id, id company_id, name FROM companies WHERE LOWER(name) = LOWER(?) LIMIT 1', [$companyName]);
-        q('INSERT INTO companies (name, phone, email, industry, notes) VALUES (?,?,?,?,?)',
-          [$companyName, $phone ?: null, $email ?: null, 'Other', 'Created from website form' . ($match ? " — possible duplicate of {$match['name']} (#{$match['company_id']})" : '')]);
+        // terralinkweb.ca sends the visitor's web address as "business"
+        $host = $division === 'web' ? web_host($business) : null;
+        if (!$match && $host) foreach (all("SELECT id company_id, name, website FROM companies WHERE website LIKE ?", ['%' . $host . '%']) as $o) if (web_host($o['website']) === $host) { $match = ['id' => null] + $o; break; }
+        q('INSERT INTO companies (name, phone, email, website, industry, notes) VALUES (?,?,?,?,?,?)',
+          [$companyName, $phone ?: null, $email ?: null, $host ? $business : null, 'Other', 'Created from website form' . ($match ? " — possible duplicate of {$match['name']} (#{$match['company_id']})" : '')]);
         $companyId = (int)$pdo->lastInsertId();
         $parts = preg_split('/\s+/', $name !== '' ? $name : 'Website lead', 2);
         q('INSERT INTO contacts (company_id, first_name, last_name, phone, email, is_primary) VALUES (?,?,?,?,?,1)',
           [$companyId, $parts[0], $parts[1] ?? null, $phone ?: null, $email ?: null]);
         $contactId = (int)$pdo->lastInsertId();
 
-        $service = service_from_page($page, $message);
-        $title = 'Website callback — ' . $companyName;
+        $service = $division === 'web' ? WEB_SERVICE : service_from_page($page, $message);
+        $title = ($division === 'web' ? 'Website request — ' : 'Website callback — ') . $companyName;
         $owner = val("SELECT id FROM users WHERE active = 1 AND role = 'admin' ORDER BY id LIMIT 1");
         $body = $message . ($page ? "\n\nPage: $page" : '');
-        q("INSERT INTO deals (company_id, contact_id, title, service, stage, source, owner_id, message) VALUES (?,?,?,?, 'new', 'website', ?, ?)",
-          [$companyId, $contactId, $title, $service, $owner, $body ?: null]);
+        q("INSERT INTO deals (company_id, contact_id, title, service, stage, source, owner_id, message, division) VALUES (?,?,?,?, 'new', 'website', ?, ?, ?)",
+          [$companyId, $contactId, $title, $service, $owner, $body ?: null, $division]);
         $dealId = (int)$pdo->lastInsertId();
         q("INSERT INTO activities (entity_type, entity_id, company_id, type, body) VALUES ('deal', ?, ?, 'system', ?)",
           [$dealId, $companyId, 'Lead received from website form' . ($page ? " ($page)" : '')
             . ($match ? "\nPossible existing client: {$match['name']} (/companies/{$match['company_id']}). Check before merging — web forms aren't verified." : '')]);
-        q('INSERT INTO tasks (title, due_date, assigned_to, company_id, deal_id) VALUES (?, CURDATE(), ?, ?, ?)',
-          ['Call back ' . ($name ?: $companyName) . ($phone ? " — $phone" : ''), $owner, $companyId, $dealId]);
+        q('INSERT INTO tasks (title, due_date, assigned_to, company_id, deal_id, division) VALUES (?, CURDATE(), ?, ?, ?, ?)',
+          ['Call back ' . ($name ?: $companyName) . ($phone ? " — $phone" : ''), $owner, $companyId, $dealId, $division]);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -116,5 +121,5 @@ function api_create_lead(): void {
     }
     $base = rtrim(env('APP_URL', ''), '/');
     json_out(['ok' => true, 'deal_id' => $dealId, 'company_id' => $companyId, 'contact_id' => $contactId, 'possible_match' => $match ? (int)$match['company_id'] : null,
-              'service' => $service, 'url' => $base . "/deals/$dealId"], 201);
+              'service' => $service, 'division' => $division, 'url' => $base . "/deals/$dealId"], 201);
 }

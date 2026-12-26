@@ -54,6 +54,7 @@ $routes = [
     ['GET', '/companies/(\d+)', 'h_company_show'],
     ['GET|POST', '/companies/(\d+)/edit', 'h_company_form'],
     ['POST', '/companies/(\d+)/delete', 'h_company_delete'],
+    ['GET|POST', '/companies/(\d+)/merge', 'h_company_merge'],
 
     ['GET', '/contacts', 'h_contacts'],
     ['GET|POST', '/contacts/new', 'h_contact_form'],

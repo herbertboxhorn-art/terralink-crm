@@ -33,7 +33,7 @@ $first = explode(' ', user()['name'])[0];
       <li>
         <form method="post" action="/tasks/<?= (int)$t['id'] ?>/toggle"><?= csrf_field() ?><button class="btn sm" type="submit" aria-label="Mark done">✓</button></form>
         <div class="grow"><b><?= h($t['title']) ?></b>
-          <span class="meta"><?php if ($t['company']): ?><a href="/companies/<?= (int)$t['company_id'] ?>"><?= h($t['company']) ?></a> · <?php endif; ?>
+          <span class="meta"><?= division_tag($t) ?> <?php if ($t['company']): ?><a href="/companies/<?= (int)$t['company_id'] ?>"><?= h($t['company']) ?></a> · <?php endif; ?>
           <span<?= $over ? ' style="color:var(--bad);font-weight:600"' : '' ?>><?= $t['due_date'] ? 'Due ' . h(fdate($t['due_date'], 'D M j')) : 'No date' ?></span></span></div>
       </li>
       <?php endforeach; ?>
@@ -47,7 +47,7 @@ $first = explode(' ', user()['name'])[0];
       <?php foreach ($openTickets as $t): ?>
       <li><span class="pill <?= h($t['priority']) ?>"><?= h(TICKET_PRIORITY[$t['priority']]) ?></span>
         <div class="grow"><a href="/tickets/<?= (int)$t['id'] ?>"><?= h($t['subject']) ?></a>
-          <span class="meta"><?= h($t['number']) ?> · <?= h($t['company']) ?> · <?= h(ago($t['created_at'])) ?></span></div>
+          <span class="meta"><?= division_tag($t) ?> <?= h($t['number']) ?> · <?= h($t['company']) ?> · <?= h(ago($t['created_at'])) ?></span></div>
         <?= sla_badge($t) ?: '<span class="pill ' . h($t['status']) . '">' . h(TICKET_STATUS[$t['status']]) . '</span>' ?>
         <?= avatar($t['assignee'], $t['assigned_to']) ?></li>
       <?php endforeach; ?>
@@ -60,7 +60,7 @@ $first = explode(' ', user()['name'])[0];
     <ul class="list">
       <?php foreach ($newLeads as $d): ?>
       <li><div class="grow"><a href="/deals/<?= (int)$d['id'] ?>"><?= h($d['title']) ?></a>
-        <span class="meta"><?= h($d['service']) ?> · <?= h(SOURCES[$d['source']] ?? $d['source']) ?> · <?= h(ago($d['created_at'])) ?></span></div>
+        <span class="meta"><?= division_tag($d) ?> <?= h($d['service']) ?> · <?= h(SOURCES[$d['source']] ?? $d['source']) ?> · <?= h(ago($d['created_at'])) ?></span></div>
         <?php if ($d['value'] > 0): ?><b><?= h(money0($d['value'])) ?></b><?php endif; ?>
         <?= avatar($d['owner'], $d['owner_id']) ?></li>
       <?php endforeach; ?>

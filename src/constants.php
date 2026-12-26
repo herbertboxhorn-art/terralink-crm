@@ -4,7 +4,7 @@
 const INDUSTRIES = ['Logging & Forestry','Construction & Excavation','Service Companies','Municipalities',
     'Law Firms','First Nations & Band Offices','Clinics & Health Offices','Camps & Lodges','Other'];
 
-const SERVICES = ['AI Automation','Business IT','Business Phones','Hardware & Networks','Starlink & Remote Sites','Other'];
+const SERVICES = ['AI Automation','Business IT','Business Phones','Hardware & Networks','Starlink & Remote Sites','Websites','Other'];
 
 const STAGES = ['new' => 'New', 'audit_booked' => 'Audit booked', 'quoted' => 'Quoted', 'won' => 'Won', 'lost' => 'Lost'];
 

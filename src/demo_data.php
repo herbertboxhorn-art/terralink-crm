@@ -137,4 +137,28 @@ function demo_data_load(?int $admin = null): void {
       q('INSERT INTO portal_users (company_id, contact_id, name, email, password_hash, perm_tickets, perm_tickets_all, perm_sites, perm_plans, perm_quotes, perm_invoices, is_admin) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
         [$cids[$ci], $ct, $n, $e, $pw, ...$pm]);
     }
+
+    // IT and Web together: Northern Lakes buys both (Starlink + a website), Bulkley Family Clinic only gets a website
+    q("INSERT INTO service_plans (company_id, site_id, title, every_months, next_due, due_day, lead_days, fee, assigned_to, created_by, division) VALUES (?,?,'Starlink seasonal check',6,CURDATE() + INTERVAL 2 MONTH,DAY(CURDATE() + INTERVAL 2 MONTH),14,270,?,?,'it')", [$cids[5], $s3, $tech, $admin]);
+    foreach ([[5, 'New website for the lodge', 'won', 2500], [6, 'Clinic website refresh', 'quoted', 900]] as [$ci, $t, $st, $v]) {
+        q("INSERT INTO deals (company_id, contact_id, title, service, stage, value, source, owner_id, division) VALUES (?,?,?,'Websites',?,?,'website',?,'web')", [$cids[$ci], $ctids[$ci], $t, $st, $v, $admin]);
+        $did = (int)$pdo->lastInsertId();
+        log_activity('system', 'deal', $did, "Deal created: $t", $cids[$ci]);
+        q("INSERT INTO quotes (number, company_id, contact_id, deal_id, title, status, issued_on, valid_until, created_by, division) VALUES (?,?,?,?,?,?,CURDATE(),CURDATE() + INTERVAL 30 DAY,?,'web')",
+          [next_number('quote'), $cids[$ci], $ctids[$ci], $did, $t, $st === 'won' ? 'accepted' : 'sent', $admin]);
+        $wq = (int)$pdo->lastInsertId();
+        q("INSERT INTO quote_items (quote_id, position, kind, description, qty, unit, unit_price, pst_applies) VALUES (?,0,'other',?,1,'ea',?,0)", [$wq, $v > 1000 ? 'Business website package (demo)' : 'Starter website package (demo)', $v]);
+        q("INSERT INTO tasks (title, due_date, assigned_to, company_id, deal_id, division) VALUES (?, CURDATE() + INTERVAL 3 DAY, ?, ?, ?, 'web')", [$st === 'won' ? 'Collect photos and texts for the site' : 'Follow up on website quote', $admin, $cids[$ci], $did]);
+    }
+    q("INSERT INTO service_plans (company_id, title, every_months, next_due, due_day, lead_days, fee, assigned_to, created_by, division) VALUES (?,'Website care plan',1,CURDATE() + INTERVAL 1 MONTH,DAY(CURDATE() + INTERVAL 1 MONTH),3,59,?,?,'web')", [$cids[5], $admin, $admin]);
+
+    // A website lead that is really an existing customer: try "Merge" on it
+    q("INSERT INTO companies (name, phone, email, website, industry, notes) VALUES ('pinehollow.example', '250-555-0202', ?, 'pinehollow.example', 'Other', ?)", ['mlindqvist@pinehollow.example', "Created from website form — possible duplicate of {$companies[2][0]} (#{$cids[2]})"]);
+    $lead = (int)$pdo->lastInsertId();
+    q("INSERT INTO contacts (company_id, first_name, last_name, phone, email, is_primary) VALUES (?,'Mark','Lindqvist','250-555-0202','mlindqvist@pinehollow.example',1)", [$lead]);
+    $lc = (int)$pdo->lastInsertId();
+    q("INSERT INTO deals (company_id, contact_id, title, service, stage, source, owner_id, message, division) VALUES (?,?,'Website request — pinehollow.example','Websites','new','website',?,?,'web')", [$lead, $lc, $admin, "Our village website is from 2009. What would a new one cost? Best by phone.\n\nPage: https://terralinkweb.ca/website-check/"]);
+    $ld = (int)$pdo->lastInsertId();
+    log_activity('system', 'deal', $ld, 'Lead received from website form (https://terralinkweb.ca/website-check/)', $lead);
+    q("INSERT INTO tasks (title, due_date, assigned_to, company_id, deal_id, division) VALUES ('Call back Mark Lindqvist — 250-555-0202', CURDATE(), ?, ?, ?, 'web')", [$admin, $lead, $ld]);
 }

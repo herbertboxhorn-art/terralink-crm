@@ -21,10 +21,10 @@ function plan_create_ticket(array $p, ?int $byUser = null): int {
     $number = next_number('ticket');
     $desc = trim("Scheduled visit from service plan \"{$p['title']}\" (" . (PLAN_EVERY[(int)$p['every_months']] ?? $p['every_months'] . ' months') . ").\nDue: " . date('D M j, Y', strtotime($due))
         . ($p['description'] ? "\n\n" . $p['description'] : ''));
-    q("INSERT INTO tickets (number, company_id, site_id, plan_id, subject, description, priority, status, assigned_to, created_by, first_response_at, billing)
-       VALUES (?,?,?,?,?,?,?, 'open', ?, ?, NOW(), 'no_charge')",
+    q("INSERT INTO tickets (number, company_id, site_id, plan_id, subject, description, priority, status, assigned_to, created_by, first_response_at, billing, division)
+       VALUES (?,?,?,?,?,?,?, 'open', ?, ?, NOW(), 'no_charge', ?)",
       [$number, $p['company_id'], $p['site_id'], $p['id'], mb_substr($p['title'] . ' — due ' . date('M j', strtotime($due)), 0, 190), $desc,
-       $p['priority'], $p['assigned_to'], $byUser ?? $p['created_by']]);
+       $p['priority'], $p['assigned_to'], $byUser ?? $p['created_by'], division_key($p['division'] ?? null)]);
     $tid = (int)db()->lastInsertId();
     $every = max(1, (int)$p['every_months']); $anchor = (int)($p['due_day'] ?? 0) ?: null;
     $next = plan_add_months($due, $every, $anchor);
@@ -53,7 +53,7 @@ function daily_digest(array $u): ?array {
                     WHERE t.status <> 'closed' AND t.assigned_to = ?
                     ORDER BY FIELD(t.priority,'urgent','high','normal','low'), t.created_at LIMIT 30", [$id]);
     $leads = in_array($u['role'], ['admin', 'sales'], true)
-        ? all("SELECT d.title, c.name company, d.created_at FROM deals d LEFT JOIN companies c ON c.id = d.company_id
+        ? all("SELECT d.title, d.division, c.name company, d.created_at FROM deals d LEFT JOIN companies c ON c.id = d.company_id
                WHERE d.stage = 'new' AND d.created_at >= NOW() - INTERVAL 1 DAY ORDER BY d.id DESC LIMIT 15") : [];
     $quotes = in_array($u['role'], ['admin', 'sales'], true)
         ? all("SELECT q.number, q.title, q.valid_until, c.name company FROM quotes q JOIN companies c ON c.id = q.company_id
@@ -80,7 +80,7 @@ function daily_digest(array $u): ?array {
     if ($errs) $html .= '<p style="margin:16px 0 0"><b style="color:#C62828">' . $errs . ' app error' . ($errs === 1 ? '' : 's') . '</b> in the last 24 hours. <a href="' . h(app_url('/errors')) . '">Open the error log</a>.</p>';
     $html .= $sec('Tasks due', array_map(fn($t) => $li(h($t['title']) . ($t['company'] ? ' — ' . h($t['company']) : '') . ' · '
         . ($t['due_date'] < $today ? $red('overdue since ' . h(date('M j', strtotime($t['due_date'])))) : 'today')), $tasks));
-    $html .= $sec('New leads (last 24 h)', array_map(fn($d) => $li(h($d['title']) . ($d['company'] ? ' — ' . h($d['company']) : '')), $leads));
+    $html .= $sec('New leads (last 24 h)', array_map(fn($d) => $li(h($d['title']) . ($d['company'] ? ' — ' . h($d['company']) : '') . ' · ' . h(DIVISIONS[division_key($d['division'])])), $leads));
     $html .= $sec('Quotes expiring soon', array_map(fn($q) => $li(h($q['number'] . ' · ' . $q['title']) . ' — ' . h($q['company']) . ' · valid until ' . h(date('M j', strtotime($q['valid_until'])))), $quotes));
     $html .= $sec('Low stock', array_map(fn($c) => $li(h($c['name']) . ': ' . h(rtrim(rtrim(number_format((float)$c['qty_on_hand'], 2, '.', ''), '0'), '.') . ' ' . $c['unit']) . ' left (re-order at ' . h((string)(float)$c['reorder_level']) . ')'), $low));
     $html .= mail_button(app_url('/today'), 'Open My day');

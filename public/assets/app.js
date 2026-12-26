@@ -104,6 +104,16 @@
     });
   }
 
+  // Deal form: "Websites" is always Web, the IT services never are
+  const svc = $('form select[name=service]#f_service'), dv = $('#f_division');
+  if (svc && dv) {
+    svc.addEventListener('change', () => { if (svc.value === 'Websites') dv.value = 'web'; else if (svc.value && svc.value !== 'Other') dv.value = 'it'; });
+    dv.addEventListener('change', () => {
+      if (dv.value === 'web' && svc.value !== 'Other') svc.value = 'Websites';
+      if (dv.value === 'it' && svc.value === 'Websites') svc.value = '';
+    });
+  }
+
   // Site form: "use my location" for GPS
   const geoBtn = $('[data-geo]');
   if (geoBtn && navigator.geolocation) {

@@ -18,17 +18,19 @@ function h_pipeline(): void {
 
 function h_deal_form(int $id = 0): void {
     $row = $id ? one('SELECT * FROM deals WHERE id = ?', [$id])
-               : ['company_id' => int_or_null(get('company_id')), 'owner_id' => uid(), 'stage' => 'new'];
+               : ['company_id' => int_or_null(get('company_id')), 'owner_id' => uid(), 'stage' => 'new', 'division' => division_key(get('division'), company_default_division(int_or_null(get('company_id'))))];
     if ($id && !$row) not_found();
     $cid = int_or_null($_POST['company_id'] ?? $row['company_id'] ?? null);
     $def = entity_def('deal', ['company_id' => $cid]);
     $errors = [];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         [$vals, $errors] = collect_fields($def);
+        division_check_deal($vals, $errors);
         if (!$errors) {
             $oldStage = $row['stage'] ?? null;
             if ($id && $oldStage !== $vals['stage']) $vals['stage_changed_at'] = date('Y-m-d H:i:s');
             $newId = save_entity($def, $vals, $id ?: null);
+            if ($id && $row['division'] !== $vals['division']) division_follow('deal', $id, $vals['division']);
             if (!$id) log_activity('system', 'deal', $newId, 'Deal created: ' . $vals['title'], $vals['company_id']);
             elseif ($oldStage !== $vals['stage']) log_activity('stage', 'deal', $newId, STAGES[$oldStage] . ' → ' . STAGES[$vals['stage']] . ' (' . $vals['title'] . ')', $vals['company_id']);
             flash($id ? 'Deal saved.' : 'Deal created.');
@@ -150,9 +152,11 @@ function h_task_add(): void {
             ?? ($ticket ? entity_company('ticket', $ticket) : null);
         $due = str_or_null(post('due_date'));
         if ($due && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $due)) $due = null;
-        q('INSERT INTO tasks (title, notes, due_date, assigned_to, created_by, company_id, deal_id, ticket_id) VALUES (?,?,?,?,?,?,?,?)', [
+        // A task on a deal or ticket always has that record's label
+        $division = $deal ? val('SELECT division FROM deals WHERE id = ?', [$deal]) : ($ticket ? val('SELECT division FROM tickets WHERE id = ?', [$ticket]) : post('division'));
+        q('INSERT INTO tasks (title, notes, due_date, assigned_to, created_by, company_id, deal_id, ticket_id, division) VALUES (?,?,?,?,?,?,?,?,?)', [
             $title, str_or_null(post('notes')), $due,
-            int_or_null(post('assigned_to')) ?? uid(), uid(), $company, $deal, $ticket,
+            int_or_null(post('assigned_to')) ?? uid(), uid(), $company, $deal, $ticket, division_key($division, company_default_division($company)),
         ]);
         flash('Task added.');
     }

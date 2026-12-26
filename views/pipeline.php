@@ -17,7 +17,7 @@
       <a class="dcard src-<?= h($d['source']) ?>" href="/deals/<?= (int)$d['id'] ?>" draggable="true" data-id="<?= (int)$d['id'] ?>" data-value="<?= (float)$d['value'] ?>">
         <b><?= h($d['title']) ?></b>
         <div class="meta"><span><?= h($d['company'] ?? '—') ?></span><span class="val"><?= $d['value'] > 0 ? h(money0($d['value'])) : '' ?></span></div>
-        <div class="meta"><span><?= h($d['service']) ?></span><span><?= avatar($d['owner'], $d['owner_id']) ?> <?= h(ago($d['stage_changed_at'])) ?></span></div>
+        <div class="meta"><span><?= division_tag($d) ?> <?= h($d['service']) ?></span><span><?= avatar($d['owner'], $d['owner_id']) ?> <?= h(ago($d['stage_changed_at'])) ?></span></div>
       </a>
     <?php endforeach; ?>
     </div>

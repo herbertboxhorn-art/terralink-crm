@@ -13,7 +13,7 @@
     <tbody><?php foreach ($rows as $qt): ?>
       <tr>
         <td class="mono"><?= h($qt['number']) ?></td>
-        <td><a class="row" href="/quotes/<?= (int)$qt['id'] ?>"><?= h($qt['title']) ?></a></td>
+        <td><a class="row" href="/quotes/<?= (int)$qt['id'] ?>"><?= h($qt['title']) ?></a> <?= division_tag($qt) ?></td>
         <td><a href="/companies/<?= (int)$qt['company_id'] ?>"><?= h($qt['company']) ?></a></td>
         <td data-l="Issued"><?= h(fdate($qt['issued_on'])) ?></td>
         <td><span class="pill <?= h($qt['status']) ?>"><?= h(QUOTE_STATUS[$qt['status']]) ?></span></td>

@@ -5,7 +5,7 @@
     <h1><?= h($t['subject']) ?></h1>
     <div class="sub"><span class="mono"><?= h($t['number']) ?></span>
       <span class="pill <?= h($t['status']) ?>"><?= h(TICKET_STATUS[$t['status']]) ?></span>
-      <span class="pill <?= h($t['priority']) ?>"><?= h(TICKET_PRIORITY[$t['priority']]) ?></span> <?= sla_badge($t) ?> <?= client_waiting_badge($t) ?>
+      <span class="pill <?= h($t['priority']) ?>"><?= h(TICKET_PRIORITY[$t['priority']]) ?></span> <?= division_tag($t) ?> <?= sla_badge($t) ?> <?= client_waiting_badge($t) ?>
       <a href="/companies/<?= (int)$t['company_id'] ?>"><?= h($t['company']) ?></a>
       <?php if ($t['site_id']): ?><a href="/sites/<?= (int)$t['site_id'] ?>"><?= h($t['site']) ?></a><?php endif; ?></div>
   </div>

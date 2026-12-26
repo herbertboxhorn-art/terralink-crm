@@ -52,11 +52,11 @@ function h_search(): void {
         $res['companies'] = all('SELECT id, name, town, industry FROM companies WHERE name LIKE ? OR town LIKE ? OR phone LIKE ? ORDER BY name LIMIT 20', [$like, $like, $like]);
         $res['contacts']  = all("SELECT ct.*, c.name company FROM contacts ct LEFT JOIN companies c ON c.id = ct.company_id
                                  WHERE CONCAT_WS(' ', ct.first_name, ct.last_name) LIKE ? OR ct.email LIKE ? OR ct.phone LIKE ? OR ct.mobile LIKE ? LIMIT 20", [$like, $like, $like, $like]);
-        $res['deals']     = all('SELECT d.id, d.title, d.stage, c.name company FROM deals d LEFT JOIN companies c ON c.id = d.company_id WHERE d.title LIKE ? LIMIT 20', [$like]);
-        $res['tickets']   = all('SELECT t.id, t.number, t.subject, t.status, c.name company FROM tickets t JOIN companies c ON c.id = t.company_id WHERE t.subject LIKE ? OR t.number LIKE ? LIMIT 20', [$like, $like]);
+        $res['deals']     = all('SELECT d.id, d.title, d.stage, d.division, c.name company FROM deals d LEFT JOIN companies c ON c.id = d.company_id WHERE d.title LIKE ? LIMIT 20', [$like]);
+        $res['tickets']   = all('SELECT t.id, t.number, t.subject, t.status, t.division, c.name company FROM tickets t JOIN companies c ON c.id = t.company_id WHERE t.subject LIKE ? OR t.number LIKE ? LIMIT 20', [$like, $like]);
         $res['equipment'] = all('SELECT e.*, s.name site, s.id site_id, c.name company FROM equipment e LEFT JOIN sites s ON s.id = e.site_id LEFT JOIN companies c ON c.id = s.company_id
                                  WHERE e.serial LIKE ? OR e.mac LIKE ? OR e.ip_address LIKE ? OR e.model LIKE ? OR e.phone_number LIKE ? LIMIT 20', [$like, $like, $like, $like, $like]);
-        if (!is_role('tech')) $res['quotes'] = all('SELECT q.id, q.number, q.title, q.status, c.name company FROM quotes q JOIN companies c ON c.id = q.company_id WHERE q.number LIKE ? OR q.title LIKE ? LIMIT 20', [$like, $like]);
+        if (!is_role('tech')) $res['quotes'] = all('SELECT q.id, q.number, q.title, q.status, q.division, c.name company FROM quotes q JOIN companies c ON c.id = q.company_id WHERE q.number LIKE ? OR q.title LIKE ? LIMIT 20', [$like, $like]);
     }
     view('search', ['title' => 'Search', 'term' => $term, 'res' => $res]);
 }

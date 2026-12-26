@@ -5,6 +5,6 @@
   <ul class="list"><?php foreach ($pl as $p): ?>
     <li><span class="pill <?= $p['active'] ? 'active' : '' ?>"><?= h(PLAN_EVERY[(int)$p['every_months']] ?? '') ?></span>
       <div class="grow"><a href="/plans/<?= (int)$p['id'] ?>/edit"><?= h($p['title']) ?></a>
-        <span class="meta"><?= $p['active'] ? 'Next ' . h(fdate($p['next_due'], 'M j, Y')) : 'Paused' ?><?= $p['site'] ? ' · ' . h($p['site']) : '' ?></span></div></li>
+        <span class="meta"><?= division_tag($p) ?> <?= $p['active'] ? 'Next ' . h(fdate($p['next_due'], 'M j, Y')) : 'Paused' ?><?= $p['site'] ? ' · ' . h($p['site']) : '' ?></span></div></li>
   <?php endforeach; ?></ul><?php endif; ?>
 </div>

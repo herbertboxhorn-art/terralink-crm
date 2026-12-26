@@ -26,6 +26,7 @@ function h_plan_form(int $id = 0): void {
         $row['next_due'] = date('Y-m-d', strtotime('+' . (int)$tpl['every_months'] . ' month'));
     }
     if (!$id && $row['site_id'] && !$row['company_id']) $row['company_id'] = entity_company('site', (int)$row['site_id']);
+    if (!$id) $row['division'] = division_key(get('division'), company_default_division($row['company_id'] ? (int)$row['company_id'] : null));
     $cid = int_or_null($_POST['company_id'] ?? $row['company_id'] ?? null);
     $def = entity_def('plan', ['company_id' => $cid]);
     $errors = [];
@@ -38,6 +39,7 @@ function h_plan_form(int $id = 0): void {
             if (!$id) $vals['created_by'] = uid();
             $vals['due_day'] = (int)date('j', strtotime($vals['next_due']));
             $newId = save_entity($def, $vals, $id ?: null);
+            if ($id && $row['division'] !== $vals['division']) division_follow('plan', $id, $vals['division']);
             log_activity('system', 'company', (int)$vals['company_id'], ($id ? 'Service plan updated: ' : 'Service plan added: ') . $vals['title']
                 . ' (' . PLAN_EVERY[$vals['every_months']] . ', next ' . date('M j, Y', strtotime($vals['next_due'])) . ')', (int)$vals['company_id']);
             flash($id ? 'Plan saved.' : 'Service plan added. Its first ticket opens ' . $vals['lead_days'] . ' days before ' . date('M j', strtotime($vals['next_due'])) . '.');

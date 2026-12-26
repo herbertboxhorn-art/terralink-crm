@@ -89,13 +89,14 @@ function api_create_lead(): void {
         $match = null;
         if ($email !== '') $match = one('SELECT ct.id, ct.company_id, c.name FROM contacts ct JOIN companies c ON c.id = ct.company_id WHERE ct.email = ? ORDER BY ct.id LIMIT 1', [$email]);
         if (!$match && $phone !== '') $match = one('SELECT ct.id, ct.company_id, c.name FROM contacts ct JOIN companies c ON c.id = ct.company_id WHERE ct.phone = ? OR ct.mobile = ? ORDER BY ct.id LIMIT 1', [$phone, $phone]);
-        // terralinkweb.ca sends the visitor's web address as "business"; that's the website, not the company's name
-        $host = web_host($business);
-        $companyName = $host ? web_lead_company($name, $host) : ($business !== '' ? $business : $name);
+        // "website" is the web address. The first terralinkweb.ca form sent it as "business" instead, which still works.
+        $website = web_host($clip('website')) ? $clip('website') : (web_host($business) ? $business : null);
+        $host = web_host($website);
+        $companyName = web_host($business) ? web_lead_company($name, (string)web_host($business)) : ($business !== '' ? $business : $name);
         if (!$match) $match = one('SELECT NULL id, id company_id, name FROM companies WHERE LOWER(name) = LOWER(?) LIMIT 1', [$companyName]);
         if (!$match && $host) foreach (all("SELECT id company_id, name, website FROM companies WHERE website LIKE ?", ['%' . $host . '%']) as $o) if (web_host($o['website']) === $host) { $match = ['id' => null] + $o; break; }
         q('INSERT INTO companies (name, phone, email, website, industry, notes) VALUES (?,?,?,?,?,?)',
-          [$companyName, $phone ?: null, $email ?: null, $host ? $business : null, 'Other', 'Created from website form' . ($match ? " — possible duplicate of {$match['name']} (#{$match['company_id']})" : '')]);
+          [$companyName, $phone ?: null, $email ?: null, $website, 'Other', 'Created from website form' . ($match ? " — possible duplicate of {$match['name']} (#{$match['company_id']})" : '')]);
         $companyId = (int)$pdo->lastInsertId();
         $parts = preg_split('/\s+/', $name !== '' ? $name : 'Website lead', 2);
         q('INSERT INTO contacts (company_id, first_name, last_name, phone, email, is_primary) VALUES (?,?,?,?,?,1)',

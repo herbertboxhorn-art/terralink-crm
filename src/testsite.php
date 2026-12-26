@@ -26,11 +26,13 @@ function test_site_start(): void {
 function test_site_mark(string $out): string {
     if (stripos(substr(ltrim($out), 0, 20), '<!doctype html') !== 0) return $out;
     $staff = !is_portal_request() && !empty($_SESSION['uid']);
+    $tools = !$staff || !is_role('admin') ? '' : '<a href="/test">Test inbox</a>'
+        . (is_file(APP_ROOT . '/src/demo_data.php') ? '<form method="post" action="/test/reset" data-confirm="Delete everything in this test copy and load fresh demo data?">' . csrf_field() . '<button type="submit">Load fresh demo data</button></form>' : '');
     $bar = '<style>.testbar{position:fixed;inset:0 0 auto 0;height:26px;z-index:60;display:flex;align-items:center;justify-content:center;gap:12px;'
-        . 'background:#B3261E;color:#fff;font:700 13px/26px Arial,sans-serif;white-space:nowrap;overflow:hidden}.testbar a{color:#fff;text-decoration:underline}'
+        . 'background:#B3261E;color:#fff;font:700 13px/26px Arial,sans-serif;white-space:nowrap;overflow:hidden}.testbar a,.testbar button{color:#fff;font:inherit;text-decoration:underline;background:none;border:0;padding:0;margin:0;cursor:pointer}.testbar form{display:inline;margin:0}'
         . 'body{padding-top:26px!important}.topbar{top:26px!important}.sidenav{top:calc(var(--top) + 26px)!important}'
-        . '@media(max-width:820px){.sidenav{top:26px!important}}@media print{.testbar{position:static}}</style>'
-        . '<div class="testbar" role="note"><span>TEST COPY · made-up data, no emails sent</span>' . ($staff ? '<a href="/test">Test inbox</a>' : '') . '</div>';
+        . '@media(max-width:820px){.sidenav{top:26px!important}.testbar{font-size:12px;gap:10px}.testbar i{display:none}}@media print{.testbar{position:static}}</style>'
+        . '<div class="testbar" role="note"><span>TEST COPY<i style="font-style:normal"> · made-up data, no emails sent</i></span>' . $tools . '</div>';
     $out = preg_replace('/<title>/i', '<title>TEST · ', $out, 1) ?? $out;
     $out = preg_replace('/<link rel="manifest"[^>]*>/i', '', $out) ?? $out;   // don't offer to install the test copy as an app
     $new = preg_replace_callback('/<body[^>]*>/i', fn($m) => $m[0] . $bar, $out, 1, $n) ?? $out;
@@ -95,5 +97,5 @@ function h_test_reset(): void {
     demo_data_load((int)uid());
     test_inbox(fn() => []);
     flash('Demo data loaded. Everything you added before is gone; staff logins stayed.');
-    redirect('/test');
+    redirect('/');
 }

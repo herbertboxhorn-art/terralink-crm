@@ -1,6 +1,6 @@
 <div class="pagehead">
   <div><h1>Contacts</h1><div class="sub"><?= count($rows) ?> shown</div></div>
-  <div class="actions"><a class="btn primary" href="/contacts/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>New contact</a></div>
+  <div class="actions"><a class="btn primary" href="/contacts/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>New contact</a></div>
 </div>
 <form class="filters" method="get">
   <input type="search" name="q" value="<?= h($term) ?>" placeholder="Name, email or company…">

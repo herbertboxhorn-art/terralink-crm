@@ -1,6 +1,6 @@
 <?php $sales = is_role('admin', 'sales'); $all = array_merge(...array_values($cols)); ?>
 <div class="pagehead"><div><h1>Websites</h1><div class="sub">Sites being built after the deal is won, and what renews when. Live shows the last 90 days.</div></div>
-  <div class="actions"><?php if ($sales): ?><a class="btn primary" href="/renewals/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>Domain or hosting</a><?php endif; ?></div></div>
+  <div class="actions"><?php if ($sales): ?><a class="btn primary" href="/renewals/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>Domain or hosting</a><?php endif; ?></div></div>
 <?php if (!$all): ?><div class="card" style="margin-bottom:18px"><div class="empty">No website builds yet. One starts by itself when a Web deal is won.</div></div><?php else: ?>
 <div class="board four" data-post="build">
 <?php foreach (WEB_STAGES as $key => $label): ?>

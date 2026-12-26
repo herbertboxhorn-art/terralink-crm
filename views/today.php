@@ -19,9 +19,9 @@
     <div class="muted" style="font-size:14px"><?= division_tag($t) ?> <span class="mono"><?= h($t['number']) ?></span> · <?= h($t['company']) ?><?= $t['site'] ? ' · ' . h($t['site']) : '' ?> · <span class="pill <?= h($t['status']) ?>"><?= h(TICKET_STATUS[$t['status']]) ?></span> <?= sla_badge($t) ?> <?= client_waiting_badge($t) ?></div>
     <?php if ($t['access_notes']): ?><div class="access"><b>Access:</b> <?= h($t['access_notes']) ?></div><?php endif; ?>
     <div class="quick" style="margin-top:10px">
-      <?php if ($addr || $t['latitude']): ?><a href="https://maps.google.com/?q=<?= rawurlencode($t['latitude'] && $t['longitude'] ? $t['latitude'] . ',' . $t['longitude'] : $addr) ?>" target="_blank" rel="noopener"><svg class="i"><use href="/assets/icons.svg#pin"/></svg>Directions</a><?php endif; ?>
-      <?php if ($tel): ?><a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $tel)) ?>"><svg class="i"><use href="/assets/icons.svg#phone"/></svg><?= h(trim($t['first_name'] . ' ' . $t['last_name']) ?: 'Call') ?></a><?php endif; ?>
-      <a href="/tickets/<?= (int)$t['id'] ?>"><svg class="i"><use href="/assets/icons.svg#ticket"/></svg>Update</a>
+      <?php if ($addr || $t['latitude']): ?><a href="https://maps.google.com/?q=<?= rawurlencode($t['latitude'] && $t['longitude'] ? $t['latitude'] . ',' . $t['longitude'] : $addr) ?>" target="_blank" rel="noopener"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#pin"/></svg>Directions</a><?php endif; ?>
+      <?php if ($tel): ?><a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $tel)) ?>"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#phone"/></svg><?= h(trim($t['first_name'] . ' ' . $t['last_name']) ?: 'Call') ?></a><?php endif; ?>
+      <a href="/tickets/<?= (int)$t['id'] ?>"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#ticket"/></svg>Update</a>
     </div>
   </div>
   <?php endforeach; ?>

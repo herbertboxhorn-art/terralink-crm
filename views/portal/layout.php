@@ -2,7 +2,7 @@
 $pu = portal_user();
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $active = fn(string $p) => ($p === '/' ? $path === '/' : str_starts_with($path, $p)) ? ' class="on"' : '';
-$icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/icons.svg#' . $n . '"/></svg>';
+$icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/icons.svg?v=' . APP_VERSION . '#' . $n . '"/></svg>';
 $openT = 0;
 if (portal_can('perm_tickets')) { [$w, $p] = portal_ticket_scope($pu); $openT = (int)val("SELECT COUNT(*) FROM tickets t WHERE $w AND t.status = 'waiting'", $p); }
 $f = flash();

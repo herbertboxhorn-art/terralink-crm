@@ -1,6 +1,6 @@
 <div class="pagehead">
   <div><h1>Pipeline</h1><div class="sub">Drag cards between stages (on a phone, open a deal and tap its stage). Won/Lost show the last 90 days.</div></div>
-  <div class="actions"><a class="btn primary" href="/deals/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>New deal</a></div>
+  <div class="actions"><a class="btn primary" href="/deals/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>New deal</a></div>
 </div>
 <form class="filters" method="get">
   <div class="seg"><a href="?<?= h(http_build_query(['service' => $service])) ?>"<?= $owner !== 'me' ? ' class="on"' : '' ?>>Everyone</a><a href="?<?= h(http_build_query(['owner' => 'me', 'service' => $service])) ?>"<?= $owner === 'me' ? ' class="on"' : '' ?>>Mine</a></div>

@@ -1,6 +1,6 @@
 <div class="pagehead">
   <div><h1>Plan templates</h1><div class="sub">Standard plans you add to clients. Pick one under "Start from a template" on a new plan.</div></div>
-  <div class="actions"><a class="btn" href="/plans">Service plans</a><?php if (is_role('admin', 'sales')): ?><a class="btn primary" href="/plans/templates/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>New template</a><?php endif; ?></div>
+  <div class="actions"><a class="btn" href="/plans">Service plans</a><?php if (is_role('admin', 'sales')): ?><a class="btn primary" href="/plans/templates/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>New template</a><?php endif; ?></div>
 </div>
 <div class="card">
   <?php if (!$rows): ?><div class="empty">No templates yet.</div><?php else: ?>

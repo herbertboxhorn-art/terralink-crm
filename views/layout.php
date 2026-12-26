@@ -12,7 +12,7 @@ $myDay = (int)val($dueSql, [uid()]) + (int)val("SELECT COUNT(*) FROM tickets WHE
 $lowStock = (int)val('SELECT COUNT(*) FROM consumables WHERE active = 1 AND reorder_level IS NOT NULL AND qty_on_hand <= reorder_level');
 $isTech = is_role('tech');
 $f = flash();
-$icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/icons.svg#' . $n . '"/></svg>';
+$icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/icons.svg?v=' . APP_VERSION . '#' . $n . '"/></svg>';
 ?><!doctype html>
 <html lang="en">
 <head>

@@ -1,6 +1,6 @@
 <div class="pagehead">
   <div><h1>Quotes</h1><div class="sub"><?= count($rows) ?> shown · amounts before tax</div></div>
-  <div class="actions"><a class="btn primary" href="/quotes/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>New quote</a></div>
+  <div class="actions"><a class="btn primary" href="/quotes/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>New quote</a></div>
 </div>
 <div class="filters"><div class="seg">
   <a href="/quotes"<?= $f === '' ? ' class="on"' : '' ?>>All</a>

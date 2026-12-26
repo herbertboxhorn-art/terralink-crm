@@ -1,6 +1,6 @@
 <div class="pagehead">
   <div><h1>Tickets</h1><div class="sub"><?= count($rows) ?> shown</div></div>
-  <div class="actions"><a class="btn primary" href="/tickets/new"><svg class="i"><use href="/assets/icons.svg#plus"/></svg>New ticket</a></div>
+  <div class="actions"><a class="btn primary" href="/tickets/new"><svg class="i"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#plus"/></svg>New ticket</a></div>
 </div>
 <div class="filters"><div class="seg">
   <?php foreach (['open' => 'Open', 'mine' => 'Mine', 'client' => 'Client waiting' . (!empty($clientWaiting) ? " ($clientWaiting)" : ''), 'overdue' => 'Overdue', 'closed' => 'Closed', 'all' => 'All'] as $k => $l): ?>

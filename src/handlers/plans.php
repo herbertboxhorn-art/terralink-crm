@@ -8,11 +8,11 @@ function h_plans(): void {
     $plans = all("SELECT p.*, c.name company, s.name site, u.name assignee, t.number last_number, t.status last_status
                   FROM service_plans p JOIN companies c ON c.id = p.company_id LEFT JOIN sites s ON s.id = p.site_id
                   LEFT JOIN users u ON u.id = p.assigned_to LEFT JOIN tickets t ON t.id = p.last_ticket_id
-                  WHERE $where ORDER BY p.active DESC, p.next_due, c.name");
-    $mrr = (float)val('SELECT COALESCE(SUM(fee / every_months), 0) FROM service_plans WHERE active = 1');
-    $soon = (int)val('SELECT COUNT(*) FROM service_plans WHERE active = 1 AND next_due <= CURDATE() + INTERVAL 30 DAY');
+                  WHERE $where" . division_and('p') . " ORDER BY p.active DESC, p.next_due, c.name");
+    $mrr = (float)val('SELECT COALESCE(SUM(fee / every_months), 0) FROM service_plans WHERE active = 1' . division_and());
+    $soon = (int)val('SELECT COUNT(*) FROM service_plans WHERE active = 1 AND next_due <= CURDATE() + INTERVAL 30 DAY' . division_and());
     view('plans', ['title' => 'Service plans', 'plans' => $plans, 'f' => $f, 'mrr' => $mrr, 'soon' => $soon,
-        'activeCount' => (int)val('SELECT COUNT(*) FROM service_plans WHERE active = 1')]);
+        'activeCount' => (int)val('SELECT COUNT(*) FROM service_plans WHERE active = 1' . division_and())]);
 }
 
 function h_plan_form(int $id = 0): void {

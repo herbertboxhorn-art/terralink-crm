@@ -15,7 +15,7 @@ function quote_totals(array $items, float $gst, float $pst): array {
 function h_quotes(): void {
     require_role('admin', 'sales');
     $f = (string)get('f', '');
-    $w = isset(QUOTE_STATUS[$f]) ? 'WHERE q.status = ' . db()->quote($f) : '';
+    $w = 'WHERE 1=1' . (isset(QUOTE_STATUS[$f]) ? ' AND q.status = ' . db()->quote($f) : '') . division_and('q');
     $rows = all("SELECT q.*, c.name company,
                    (SELECT COALESCE(SUM(qty*unit_price),0) FROM quote_items qi WHERE qi.quote_id = q.id) subtotal
                  FROM quotes q JOIN companies c ON c.id = q.company_id $w ORDER BY q.issued_on DESC, q.id DESC LIMIT 300");

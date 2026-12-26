@@ -8,6 +8,7 @@ function h_pipeline(): void {
     if ($service !== '' && in_array($service, SERVICES, true)) { $w[] = 'd.service = ?'; $p[] = $service; }
     // Won/lost columns only show the last 90 days so the board stays readable
     $w[] = "(d.stage NOT IN ('won','lost') OR d.stage_changed_at > NOW() - INTERVAL 90 DAY)";
+    if (division_view() !== 'all') { $w[] = 'd.division = ?'; $p[] = division_view(); }
     $rows = all('SELECT d.*, c.name company, u.name owner, u.id owner_uid FROM deals d
                  LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN users u ON u.id = d.owner_id
                  WHERE ' . implode(' AND ', $w) . ' ORDER BY d.stage_changed_at DESC', $p);
@@ -136,7 +137,7 @@ function h_tasks(): void {
     $rows = all("SELECT t.*, u.name assignee, u.id assignee_uid, c.name company, d.title deal, tk.number ticket
                  FROM tasks t LEFT JOIN users u ON u.id = t.assigned_to LEFT JOIN companies c ON c.id = t.company_id
                  LEFT JOIN deals d ON d.id = t.deal_id LEFT JOIN tickets tk ON tk.id = t.ticket_id
-                 WHERE $w ORDER BY $order LIMIT 300");
+                 WHERE $w" . division_and('t') . " ORDER BY $order LIMIT 300");
     view('tasks', ['title' => 'Tasks', 'rows' => $rows, 'f' => $f]);
 }
 

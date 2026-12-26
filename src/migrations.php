@@ -432,6 +432,11 @@ function migrations(): array {
             }
             db()->exec("ALTER TABLE deals MODIFY service ENUM('AI Automation','Business IT','Business Phones','Hardware & Networks','Starlink & Remote Sites','Websites','Other') NOT NULL DEFAULT 'Other'");
         },
+        // 1.22.0 — All / IT / Web switch per user, hourly rate for web work
+        '1.22.0' => function (): void {
+            if (!col_exists('users', 'division_view')) db()->exec("ALTER TABLE users ADD COLUMN division_view ENUM('all','it','web') NOT NULL DEFAULT 'all'");
+            if (!val("SELECT id FROM catalog_items WHERE sku = 'LAB-WEB'")) q("INSERT INTO catalog_items (sku, name, description, kind, unit, price, pst_applies) VALUES (?,?,?,?,?,?,0)", WEB_LABOUR_ITEM);
+        },
     ];
 }
 

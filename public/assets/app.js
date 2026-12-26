@@ -32,6 +32,15 @@
     boxes.forEach(b => b.addEventListener('change', () => { sel.value = ''; }));
   });
 
+  // All / IT / Web on a page it doesn't filter: remember it without reloading, so a half-filled form isn't lost
+  const ds = $('.dswitch[data-stay]');
+  if (ds) ds.addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = e.submitter, f = new FormData(ds); f.set('view', b.value);
+    try { const r = await fetch('/view', { method: 'POST', body: f, headers: { Accept: 'application/json' } }); if (!r.ok || !(await r.json()).ok) throw 0; } catch (x) { return; }
+    $$('button', ds).forEach(o => o.setAttribute('aria-pressed', o === b));
+  });
+
   // Mobile "More" drawer
   $$('[data-toggle-nav]').forEach(b => b.addEventListener('click', () => document.body.classList.toggle('nav-open')));
 

@@ -1,5 +1,5 @@
 <div class="pagehead">
-  <div><h1>My day</h1><div class="sub"><?= date('l, F j') ?> · <?= count($tickets) ?> open ticket<?= count($tickets) === 1 ? '' : 's' ?> · <?= count($tasks) ?> task<?= count($tasks) === 1 ? '' : 's' ?> due</div></div>
+  <div><h1>My day</h1><div class="sub"><?= date('l, F j') ?> · <?= count($tickets) ?> open ticket<?= count($tickets) === 1 ? '' : 's' ?> · <?= count($tasks) ?> task<?= count($tasks) === 1 ? '' : 's' ?> due<?= division_view() !== 'all' ? ' · always shows IT and Web' : '' ?></div></div>
   <div class="actions"><a class="btn" href="/tickets/new">+ Ticket</a><a class="btn" href="/tasks">All tasks</a></div>
 </div>
 

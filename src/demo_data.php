@@ -125,6 +125,7 @@ function demo_data_load(?int $admin = null): void {
       ['STL-STD', 'Starlink Standard Kit', 'hardware', 'ea', 499, 449, 1, 'equipment', 'Starlink kit', 'Starlink', 'Standard Kit', null],
       ['CAT6-OUT', 'Cat6 outdoor cable', 'hardware', 'ft', 1.10, 0.45, 1, 'consumable', null, null, null, 'Cat6 outdoor cable (demo)'],
       ['LAB-STD', 'Labour — technician', 'labour', 'h', 115, null, 0, 'none', null, null, null, null],
+      [WEB_LABOUR_ITEM[0], WEB_LABOUR_ITEM[1], 'labour', 'h', WEB_LABOUR_ITEM[5], null, 0, 'none', null, null, null, null],
       ['SUP-MON', 'Managed support — monthly', 'other', 'mo', 149, null, 0, 'none', null, null, null, null],
     ] as [$sku, $n, $k, $u, $p, $c, $pst, $st, $cat, $mk, $md, $cons]) {
       q('INSERT INTO catalog_items (sku, name, kind, unit, price, cost, pst_applies, stock_type, eq_category, eq_make, eq_model, consumable_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',

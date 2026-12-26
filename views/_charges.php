@@ -49,7 +49,7 @@ $canBill = is_role('admin', 'sales');
     <form method="post" action="/tickets/<?= $id ?>/charges/time" class="actions" style="margin-top:14px;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--tint, #f4f6f8);border-radius:8px"><?= csrf_field() ?>
       <span><b><?= h(dur($unbilled)) ?></b> logged, not billed yet → bill as <b><?= qty_fmt(minutes_to_hours($unbilled)) ?> h</b> of</span>
       <select name="catalog_id" aria-label="Labour rate" style="min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--input)">
-        <?php foreach ($labourItems as $l): ?><option value="<?= (int)$l['id'] ?>"<?= $l['sku'] === 'LAB-FIELD' ? ' selected' : '' ?>><?= h($l['name']) ?> — <?= h(money($l['price'])) ?>/h</option><?php endforeach; ?>
+        <?php foreach ($labourItems as $l): ?><option value="<?= (int)$l['id'] ?>"<?= $l['sku'] === (($t['division'] ?? 'it') === 'web' ? 'LAB-WEB' : 'LAB-FIELD') ? ' selected' : '' ?>><?= h($l['name']) ?> — <?= h(money($l['price'])) ?>/h</option><?php endforeach; ?>
       </select>
       <button class="btn sm primary" type="submit">Add labour</button>
     </form>

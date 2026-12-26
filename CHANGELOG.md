@@ -1,5 +1,13 @@
 # TerraLink CRM changelog
 
+## 1.22.0 — 2026-12-25 (test copy only, not live yet)
+- **All / IT / Web switch** at the top of every page, remembered per user. It filters Dashboard, Pipeline, Quotes, Tickets, Tasks and Service plans, including their totals and the menu counts. All shows the same numbers as before.
+- A filtered page says "Showing Web only" with a "Show all" link. New work starts with the label of the view you're in.
+- My day, customer pages, invoices, Ready to bill and search always show both, with tags. The dashboard hides warranties and low stock in the Web view.
+- Using the switch on a form doesn't reload the page, so nothing typed is lost.
+- **Website work: $95/h** (new price list item LAB-WEB). Logged time on web tickets is billed at this rate at month end and pre-selected on the ticket. IT rates are unchanged.
+- Schema: `users.division_view`; price list item LAB-WEB is added once.
+
 ## 1.21.0 — 2026-12-25 (test copy only, not live yet)
 - **IT / Web label** on deals, quotes, tickets, tasks, service plans and invoice lines, shown as a small tag. Everything that existed becomes IT. Companies, contacts, sites, notes and portal logins have no label: they're shared.
 - Work on a deal or ticket follows its label: linked quotes and tasks, plan tickets and invoice lines. Changing a label also updates lines on draft invoices, never on sent ones.

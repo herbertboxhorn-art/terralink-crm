@@ -25,8 +25,40 @@ function company_divisions(int $companyId): array {
     return array_values(array_filter(array_keys(DIVISIONS), fn($d) => isset($have[$d])));
 }
 
-/** Pre-selected label for new work: Web only when the company has web work and nothing else */
-function company_default_division(?int $companyId): string { return $companyId && company_divisions($companyId) === ['web'] ? 'web' : 'it'; }
+// ---------- All / IT / Web switch (v1.22) ----------
+const DIVISION_VIEWS = ['all' => 'All', 'it' => 'IT', 'web' => 'Web'];
+/** Pages the switch filters. My day, customer pages, invoices and search always show both. */
+const DIVISION_PAGES = ['/' => 'Dashboard', '/pipeline' => 'Pipeline', '/quotes' => 'Quotes', '/tickets' => 'Tickets', '/tasks' => 'Tasks', '/plans' => 'Service plans'];
+
+/** The signed-in user's choice: all | it | web. Always "all" outside a staff session (portal, daily job). */
+function division_view(): string {
+    if (is_portal_request() || PHP_SAPI === 'cli') return 'all';
+    $v = user()['division_view'] ?? 'all';
+    return isset(DIVISION_VIEWS[$v]) ? $v : 'all';
+}
+
+/** SQL to add to a WHERE: '' for All, else " AND t.division = 'web'". Values come from a fixed list. */
+function division_and(string $alias = ''): string {
+    $v = division_view();
+    return $v === 'all' ? '' : ' AND ' . ($alias === '' ? '' : "$alias.") . "division = '$v'";
+}
+
+/** POST /view: remember the choice */
+function h_division_view(): void {
+    $v = (string)post('view', '');
+    if (isset(DIVISION_VIEWS[$v])) q('UPDATE users SET division_view = ? WHERE id = ?', [$v, uid()]);
+    if (($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json') json_out(['ok' => true]);
+    redirect(back('/'));
+}
+
+/** Price-list line for web work outside a package or care plan. Change the price in the CRM's price list, not here. */
+const WEB_LABOUR_ITEM = ['LAB-WEB', 'Website work', 'Website work (design, changes, content)', 'labour', 'h', 95.00];
+
+/** Pre-selected label for new work: the view you're in; under All, Web only when the company has web work and nothing else */
+function company_default_division(?int $companyId): string {
+    if (division_view() !== 'all') return division_view();
+    return $companyId && company_divisions($companyId) === ['web'] ? 'web' : 'it';
+}
 
 /** Keeps a deal's service and label in step: "Websites" is always Web, the IT services never are */
 function division_check_deal(array &$vals, array &$errors): void {

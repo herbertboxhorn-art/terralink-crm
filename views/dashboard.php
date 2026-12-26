@@ -1,7 +1,7 @@
 <?php
 $open = 0; $openVal = 0;
 foreach (['new', 'audit_booked', 'quoted'] as $s) { $open += $pipeline[$s]['n'] ?? 0; $openVal += $pipeline[$s]['v'] ?? 0; }
-$wonVal = (float)val("SELECT COALESCE(SUM(value),0) FROM deals WHERE stage = 'won' AND stage_changed_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')");
+$wonVal = (float)val("SELECT COALESCE(SUM(value),0) FROM deals WHERE stage = 'won' AND stage_changed_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')" . division_and());
 $first = explode(' ', user()['name'])[0];
 ?>
 <div class="pagehead">
@@ -18,7 +18,7 @@ $first = explode(' ', user()['name'])[0];
 
 <div class="stats">
   <a class="stat<?= ($pipeline['new']['n'] ?? 0) ? ' hot' : '' ?>" href="/pipeline"><small>New leads</small><b><?= (int)($pipeline['new']['n'] ?? 0) ?></b><span>waiting for first call</span></a>
-  <a class="stat<?= $slaOverdue || $clientWaiting ? ' hot' : '' ?>" href="/tickets?f=<?= $clientWaiting ? 'client' : ($slaOverdue ? 'overdue' : 'open') ?>"><small>Open tickets</small><b><?= (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed'") ?></b><span><?= implode(' · ', array_filter([$clientWaiting ? "$clientWaiting client waiting" : '', $slaOverdue ? "$slaOverdue past response target" : ''])) ?: 'all on time' ?></span></a>
+  <a class="stat<?= $slaOverdue || $clientWaiting ? ' hot' : '' ?>" href="/tickets?f=<?= $clientWaiting ? 'client' : ($slaOverdue ? 'overdue' : 'open') ?>"><small>Open tickets</small><b><?= (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed'" . division_and()) ?></b><span><?= implode(' · ', array_filter([$clientWaiting ? "$clientWaiting client waiting" : '', $slaOverdue ? "$slaOverdue past response target" : ''])) ?: 'all on time' ?></span></a>
   <a class="stat<?= $overdueCount ? ' hot' : '' ?>" href="/today"><small>My tasks</small><b><?= $myTaskCount ?></b><span><?= $overdueCount ? "$overdueCount overdue" : 'none overdue' ?></span></a>
   <a class="stat" href="/pipeline"><small>Open pipeline</small><b><?= h(money0($openVal)) ?></b><span><?= $open ?> active deal<?= $open === 1 ? '' : 's' ?></span></a>
   <a class="stat" href="/pipeline"><small>Won in <?= date('M') ?></small><b><?= h(money0($wonVal)) ?></b><span>closed deals</span></a>
@@ -67,6 +67,7 @@ $first = explode(' ', user()['name'])[0];
     </ul><?php endif; ?>
   </div>
 
+  <?php if (division_view() !== 'web'): ?>
   <div class="card">
     <div class="cardhead"><h2>Warranties ending (60 days)</h2><a href="/equipment?f=warranty">Inventory →</a></div>
     <?php if (!$warranty): ?><div class="empty">No warranties ending soon.</div><?php else: ?>
@@ -78,6 +79,7 @@ $first = explode(' ', user()['name'])[0];
       <?php endforeach; ?>
     </ul><?php endif; ?>
   </div>
+  <?php endif; ?>
 
   <?php if ($lowStock): ?>
   <div class="card">

@@ -35,11 +35,11 @@ function inv_log(int $invId, int $companyId, string $body): void {
 function inv_auto_labour_item(int $companyId, string $division = 'it'): ?array {
     // Only a paid IT plan earns the managed rate, and only for IT work. A website care plan doesn't.
     $managed = $division === 'it' && (int)val("SELECT COUNT(*) FROM service_plans WHERE company_id = ? AND active = 1 AND fee > 0 AND division = 'it'", [$companyId]) > 0;
-    foreach ($managed ? ['LAB-MANAGED', 'LAB-FIELD'] : ['LAB-FIELD'] as $sku) {
+    foreach ($division === 'web' ? ['LAB-WEB', 'LAB-FIELD'] : ($managed ? ['LAB-MANAGED', 'LAB-FIELD'] : ['LAB-FIELD']) as $sku) {
         $c = one("SELECT * FROM catalog_items WHERE sku = ? AND active = 1", [$sku]);
         if ($c) return $c;
     }
-    return one("SELECT * FROM catalog_items WHERE active = 1 AND kind = 'labour' AND LOWER(IFNULL(unit,'')) IN ('h','hr','hour','hours') ORDER BY price DESC LIMIT 1") ?: null;
+    return one("SELECT * FROM catalog_items WHERE active = 1 AND kind = 'labour' AND IFNULL(sku,'') <> 'LAB-WEB' AND LOWER(IFNULL(unit,'')) IN ('h','hr','hour','hours') ORDER BY price DESC LIMIT 1") ?: null;
 }
 
 /** The company's open draft for a month, or a new one */

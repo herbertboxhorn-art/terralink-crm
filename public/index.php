@@ -45,6 +45,7 @@ $routes = [
     ['GET', '/today', 'h_today'],
     ['POST', '/logout', 'h_logout', true],
     ['GET', '/session/ping', 'h_session_ping'],
+    ['POST', '/view', 'h_division_view'],
 
     ['GET', '/', 'h_dashboard'],
     ['GET', '/search', 'h_search'],

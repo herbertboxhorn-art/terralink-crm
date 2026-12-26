@@ -5,21 +5,21 @@ function h_dashboard(): void {
     $data = [
         'title'        => 'Dashboard',
         'myTasks'      => all('SELECT t.*, c.name company FROM tasks t LEFT JOIN companies c ON c.id = t.company_id
-                               WHERE t.done_at IS NULL AND t.assigned_to = ? ORDER BY t.due_date IS NULL, t.due_date LIMIT 12', [$me]),
-        'myTaskCount'  => (int)val('SELECT COUNT(*) FROM tasks WHERE done_at IS NULL AND assigned_to = ?', [$me]),
+                               WHERE t.done_at IS NULL AND t.assigned_to = ?' . division_and('t') . ' ORDER BY t.due_date IS NULL, t.due_date LIMIT 12', [$me]),
+        'myTaskCount'  => (int)val('SELECT COUNT(*) FROM tasks WHERE done_at IS NULL AND assigned_to = ?' . division_and(), [$me]),
         'openTickets'  => all("SELECT t.*, c.name company, u.name assignee FROM tickets t JOIN companies c ON c.id = t.company_id LEFT JOIN users u ON u.id = t.assigned_to
-                               WHERE t.status <> 'closed' ORDER BY FIELD(t.priority,'urgent','high','normal','low'), t.created_at LIMIT 10"),
-        'pipeline'     => array_column(all("SELECT stage, COUNT(*) n, COALESCE(SUM(value),0) v FROM deals GROUP BY stage"), null, 'stage'),
+                               WHERE t.status <> 'closed'" . division_and('t') . " ORDER BY FIELD(t.priority,'urgent','high','normal','low'), t.created_at LIMIT 10"),
+        'pipeline'     => array_column(all("SELECT stage, COUNT(*) n, COALESCE(SUM(value),0) v FROM deals WHERE 1=1" . division_and() . ' GROUP BY stage'), null, 'stage'),
         'newLeads'     => all("SELECT d.*, c.name company, u.name owner FROM deals d LEFT JOIN users u ON u.id = d.owner_id LEFT JOIN companies c ON c.id = d.company_id
-                               WHERE d.stage = 'new' ORDER BY d.created_at DESC LIMIT 6"),
-        'warranty'     => all("SELECT e.*, s.name site, c.name company, c.id company_id FROM equipment e
+                               WHERE d.stage = 'new'" . division_and('d') . " ORDER BY d.created_at DESC LIMIT 6"),
+        'warranty'     => division_view() === 'web' ? [] : all("SELECT e.*, s.name site, c.name company, c.id company_id FROM equipment e
                                JOIN sites s ON s.id = e.site_id JOIN companies c ON c.id = s.company_id
                                WHERE e.status = 'active' AND e.warranty_until BETWEEN CURDATE() AND CURDATE() + INTERVAL 60 DAY
                                ORDER BY e.warranty_until LIMIT 8"),
-        'slaOverdue'   => (int)val('SELECT COUNT(*) FROM tickets t WHERE ' . sla_overdue_sql('t')),
-        'clientWaiting' => (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed' AND client_waiting_at IS NOT NULL"),
-        'overdueCount' => (int)val('SELECT COUNT(*) FROM tasks WHERE done_at IS NULL AND due_date < CURDATE() AND assigned_to = ?', [$me]),
-        'lowStock'     => all('SELECT id, name, unit, qty_on_hand, reorder_level FROM consumables WHERE active = 1 AND reorder_level IS NOT NULL AND qty_on_hand <= reorder_level ORDER BY name LIMIT 8'),
+        'slaOverdue'   => (int)val('SELECT COUNT(*) FROM tickets t WHERE ' . sla_overdue_sql('t') . division_and('t')),
+        'clientWaiting' => (int)val("SELECT COUNT(*) FROM tickets WHERE status <> 'closed' AND client_waiting_at IS NOT NULL" . division_and()),
+        'overdueCount' => (int)val('SELECT COUNT(*) FROM tasks WHERE done_at IS NULL AND due_date < CURDATE() AND assigned_to = ?' . division_and(), [$me]),
+        'lowStock'     => division_view() === 'web' ? [] : all('SELECT id, name, unit, qty_on_hand, reorder_level FROM consumables WHERE active = 1 AND reorder_level IS NOT NULL AND qty_on_hand <= reorder_level ORDER BY name LIMIT 8'),
         'travelUnset'  => (float)setting('travel_rate_per_km', '0') <= 0 && is_role('admin'),
     ];
     view('dashboard', $data);

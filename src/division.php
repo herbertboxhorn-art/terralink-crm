@@ -84,6 +84,9 @@ function division_from_page(string $page): string {
     return 'it';
 }
 
+/** Company name for a lead that only gave a person and a web address: "Ann Lee (annsbakery.ca)" */
+function web_lead_company(string $person, string $host): string { return mb_substr($person !== '' ? "$person ($host)" : $host, 0, 190); }
+
 /** "https://www.Example.ca/shop" → "example.ca"; null when it isn't a web address */
 function web_host(?string $url): ?string {
     $u = strtolower(trim((string)$url));

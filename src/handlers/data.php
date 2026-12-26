@@ -32,6 +32,8 @@ function export_defs(): array {
         'invoicelines' => ['Invoice lines', "SELECT IFNULL(i.number, CONCAT('DRAFT-', i.id)) AS Invoice, c.name AS Customer, i.issued_on AS `Invoice date`, ii.description AS Description,
             ii.kind AS Type, ii.qty AS Qty, ii.unit AS Unit, ii.unit_price AS `Unit price`, ROUND(ii.qty * ii.unit_price, 2) AS Amount, IF(ii.pst_applies, 'yes', '') AS PST, t.number AS Ticket, IF(ii.division = 'web', 'Web', 'IT') AS `IT or Web`
             FROM invoice_items ii JOIN invoices i ON i.id = ii.invoice_id JOIN companies c ON c.id = i.company_id LEFT JOIN tickets t ON t.id = ii.ticket_id ORDER BY i.id, ii.position"],
+        'renewals' => ['Domains & hosting', "SELECT a.id AS ID, c.name AS Company, a.kind AS Type, a.name AS Name, a.provider AS Provider, a.renews_on AS `Renews on`, a.every_months AS `Every (months)`,
+            IF(a.charge_client, 'yes', 'client pays') AS `We invoice it`, a.price AS Price, IF(a.active, 'yes', '') AS Active FROM web_assets a JOIN companies c ON c.id = a.company_id ORDER BY a.renews_on"],
         'tickets' => ['Tickets', "SELECT t.number AS Ticket, t.subject AS Subject, c.name AS Company, s.name AS Site, t.priority AS Priority, t.status AS Status,
             u.name AS Assigned, t.minutes_spent AS Minutes, t.created_at AS Opened, t.first_response_at AS `First response`, t.closed_at AS Closed, IF(t.division = 'web', 'Web', 'IT') AS `IT or Web`
             FROM tickets t JOIN companies c ON c.id = t.company_id LEFT JOIN sites s ON s.id = t.site_id LEFT JOIN users u ON u.id = t.assigned_to ORDER BY t.id"],
@@ -64,7 +66,7 @@ function h_data(): void {
     require_role('admin');
     $counts = [];
     $tables = ['companies' => 'companies', 'contacts' => 'contacts', 'deals' => 'deals', 'sites' => 'sites', 'equipment' => 'equipment',
-               'consumables' => 'consumables', 'catalog' => 'catalog_items', 'tickets' => 'tickets', 'quotes' => 'quotes', 'invoices' => 'invoices', 'invoicelines' => 'invoice_items'];
+               'consumables' => 'consumables', 'catalog' => 'catalog_items', 'tickets' => 'tickets', 'quotes' => 'quotes', 'invoices' => 'invoices', 'invoicelines' => 'invoice_items', 'renewals' => 'web_assets'];
     foreach ($tables as $k => $t) $counts[$k] = (int)val("SELECT COUNT(*) FROM `$t`");
     view('data', ['title' => 'Import & export', 'defs' => export_defs(), 'counts' => $counts,
         'files' => one('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM files'),

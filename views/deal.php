@@ -19,6 +19,7 @@
     <?php foreach (STAGES as $k => $l): ?><button type="submit" name="stage" value="<?= $k ?>"<?= $d['stage'] === $k ? ' class="on"' : '' ?>><?= h($l) ?></button><?php endforeach; ?>
   </form>
 </div>
+<?php if ($build) require __DIR__ . '/_build.php'; ?>
 
 <div class="grid side">
   <div class="stack">

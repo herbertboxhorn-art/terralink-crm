@@ -209,6 +209,12 @@ function quote_set_status(array $qt, string $st, ?array $client = null): string 
     $stockMsg = '';
     if (in_array($st, ['declined', 'expired'], true) && quote_release($id, 'quote ' . strtolower(QUOTE_STATUS[$st]))) $stockMsg = ' Its reserved stock was released.';
     if ($st === 'accepted' && quote_stock($id)) $stockMsg = ' ' . quote_reserve($id);
+    // An accepted web quote always has a deal, because the build and its billing hang on it
+    if ($st === 'accepted' && ($qt['division'] ?? 'it') === 'web' && !$qt['deal_id']) {
+        q("INSERT INTO deals (company_id, contact_id, title, service, stage, source, owner_id, division) VALUES (?,?,?,?,'quoted','other',?,'web')", [$qt['company_id'], $qt['contact_id'], $qt['title'], WEB_SERVICE, $qt['created_by']]);
+        $qt['deal_id'] = (int)db()->lastInsertId();
+        q('UPDATE quotes SET deal_id = ? WHERE id = ?', [$qt['deal_id'], $id]);
+    }
     // Accepted/declined quote moves its deal to won/lost
     if ($qt['deal_id'] && in_array($st, ['accepted', 'declined'], true)) {
         $new = $st === 'accepted' ? 'won' : 'lost';
@@ -220,7 +226,8 @@ function quote_set_status(array $qt, string $st, ?array $client = null): string 
             $logQ('stage', 'deal', (int)$qt['deal_id'], STAGES[$deal['stage']] . ' → ' . STAGES[$new] . " (via quote {$qt['number']}$via)");
         }
     }
-    return 'Quote marked ' . strtolower(QUOTE_STATUS[$st]) . '.' . $stockMsg;
+    $web = $qt['deal_id'] && ($qt['division'] ?? 'it') === 'web' ? web_deal_sync((int)$qt['deal_id'], $st === 'accepted') : '';
+    return 'Quote marked ' . strtolower(QUOTE_STATUS[$st]) . '.' . $stockMsg . ($web ? " $web" : '');
 }
 
 function h_quote_duplicate(int $id): void {

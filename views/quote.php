@@ -20,6 +20,7 @@
   <form method="post" action="/quotes/<?= $id ?>/status" class="stagebar"><?= csrf_field() ?>
     <?php foreach (QUOTE_STATUS as $k => $l): ?><button type="submit" name="status" value="<?= $k ?>"<?= $qt['status'] === $k ? ' class="on"' : '' ?>><?= h($l) ?></button><?php endforeach; ?>
   </form>
+  <?php if ($wt = web_payment_terms($qt, $tot)): ?><p class="muted" style="font-size:13px;margin:10px 0 0"><?= h($wt) ?> The client sees this on the quote. Accepting it makes the deposit invoice draft.</p><?php endif; ?>
   <?php if ($qt['deal_id']): ?><p class="muted" style="font-size:13px;margin:10px 0 0">Marking it Accepted moves the linked deal to Won; Declined moves it to Lost.</p><?php endif; ?>
 </div>
 

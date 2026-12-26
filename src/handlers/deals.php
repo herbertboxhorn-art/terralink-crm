@@ -34,7 +34,7 @@ function h_deal_form(int $id = 0): void {
             if ($id && $row['division'] !== $vals['division']) division_follow('deal', $id, $vals['division']);
             if (!$id) log_activity('system', 'deal', $newId, 'Deal created: ' . $vals['title'], $vals['company_id']);
             elseif ($oldStage !== $vals['stage']) log_activity('stage', 'deal', $newId, STAGES[$oldStage] . ' → ' . STAGES[$vals['stage']] . ' (' . $vals['title'] . ')', $vals['company_id']);
-            flash($id ? 'Deal saved.' : 'Deal created.');
+            flash(trim(($id ? 'Deal saved. ' : 'Deal created. ') . web_deal_sync($newId)));
             redirect("/deals/$newId");
         }
         $row = $vals;
@@ -49,6 +49,7 @@ function h_deal_show(int $id): void {
               LEFT JOIN contacts ct ON ct.id = d.contact_id WHERE d.id = ?', [$id]);
     if (!$d) not_found();
     view('deal', [
+        'build'    => web_project($id),
         'title'    => $d['title'],
         'd'        => $d,
         'quotes'   => all('SELECT * FROM quotes WHERE deal_id = ? ORDER BY issued_on DESC', [$id]),
@@ -66,9 +67,10 @@ function h_deal_stage(int $id): void {
     if ($stage !== $d['stage']) {
         q('UPDATE deals SET stage = ?, stage_changed_at = NOW() WHERE id = ?', [$stage, $id]);
         log_activity('stage', 'deal', $id, STAGES[$d['stage']] . ' → ' . STAGES[$stage] . ' (' . $d['title'] . ')', $d['company_id'] ? (int)$d['company_id'] : null);
+        $web = web_deal_sync($id);
     }
     if (($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json') json_out(['ok' => true]);
-    flash('Stage updated.');
+    flash(trim('Stage updated. ' . ($web ?? '')));
     redirect("/deals/$id");
 }
 

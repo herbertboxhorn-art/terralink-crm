@@ -86,7 +86,8 @@ function invoices_generate(string $period): array {
     $companies = all("SELECT DISTINCT c.* FROM companies c WHERE c.id IN (
             SELECT t.company_id FROM tickets t WHERE t.billing = 'billable' AND t.status = 'closed' AND t.billed_at IS NULL AND t.invoice_id IS NULL
               AND (t.minutes_spent > t.minutes_billed OR EXISTS (SELECT 1 FROM ticket_charges x WHERE x.ticket_id = t.id AND x.invoice_id IS NULL))
-            UNION SELECT p.company_id FROM service_plans p WHERE p.active = 1 AND p.fee > 0)
+            UNION SELECT p.company_id FROM service_plans p WHERE p.active = 1 AND p.fee > 0
+            UNION SELECT a.company_id FROM web_assets a WHERE a.active = 1 AND a.charge_client = 1)
         ORDER BY c.name");
     foreach ($companies as $co) {
         $pdo = db();
@@ -94,7 +95,7 @@ function invoices_generate(string $period): array {
         try {
             $invId = null;
             // Plan fees for the month, in advance
-            foreach (all('SELECT p.*, s.name site FROM service_plans p LEFT JOIN sites s ON s.id = p.site_id WHERE p.company_id = ? AND p.active = 1 AND p.fee > 0 ORDER BY p.title', [$co['id']]) as $p) {
+            foreach (all('SELECT p.*, s.name site FROM service_plans p LEFT JOIN sites s ON s.id = p.site_id WHERE p.company_id = ? AND p.active = 1 AND p.fee > 0 AND (p.billing_from IS NULL OR p.billing_from <= ?) ORDER BY p.title', [$co['id'], date('Y-m-t', strtotime("$period-01"))]) as $p) {
                 $done = (int)val("SELECT COUNT(*) FROM invoice_items ii JOIN invoices i ON i.id = ii.invoice_id WHERE ii.plan_id = ? AND ii.plan_period = ? AND i.status <> 'void'", [$p['id'], $period]);
                 if ($done) continue;
                 $invId ??= inv_draft_for($co, $period);
@@ -103,6 +104,11 @@ function invoices_generate(string $period): array {
                     $invId, $pos + 1, 'other', mb_substr('Service plan: ' . $p['title'] . ($p['site'] ? ' — ' . $p['site'] : '') . ' — ' . inv_month_label($period), 0, 255),
                     1, 'mo', round((float)$p['fee'] / max(1, (int)$p['every_months']), 2), 0, $p['id'], $period, division_key($p['division'] ?? null)]);
                 $lines++;
+            }
+            // Domain and hosting renewals due this month (charged on top of any plan)
+            foreach (assets_to_bill($period, (int)$co['id']) as $a) {
+                $invId ??= inv_draft_for($co, $period);
+                if (asset_bill($a, $invId)) $lines++;
             }
             // Ready-to-bill tickets
             foreach (all("SELECT * FROM tickets WHERE company_id = ? AND billing = 'billable' AND status = 'closed' AND billed_at IS NULL AND invoice_id IS NULL ORDER BY closed_at, id", [$co['id']]) as $t) {
@@ -148,12 +154,12 @@ function load_invoice(int $id): array {
     if (!$inv) not_found();
     $items = all('SELECT ii.*, t.number t_number, t.subject t_subject, t.closed_at t_closed, s.name t_site
                   FROM invoice_items ii LEFT JOIN tickets t ON t.id = ii.ticket_id LEFT JOIN sites s ON s.id = t.site_id
-                  WHERE ii.invoice_id = ? ORDER BY ii.plan_id IS NULL, ii.ticket_id IS NULL, t.closed_at, ii.ticket_id, ii.position, ii.id', [$id]);
+                  WHERE ii.invoice_id = ? ORDER BY ii.deal_id IS NULL, ii.plan_id IS NULL, ii.asset_id IS NULL, ii.ticket_id IS NULL, t.closed_at, ii.ticket_id, ii.position, ii.id', [$id]);
     // groups: plans, each ticket, other lines
     $groups = [];
     foreach ($items as $it) {
-        $k = $it['plan_id'] ? 'plans' : ($it['ticket_id'] ? 't' . $it['ticket_id'] : 'other');
-        $groups[$k] ??= ['key' => $k, 'ticket_id' => $it['ticket_id'], 'title' => $k === 'plans' ? 'Service plans' : ($k === 'other' ? 'Other charges and credits' : $it['t_number'] . ' — ' . $it['t_subject']),
+        $k = $it['deal_id'] ? 'web' : ($it['asset_id'] ? 'renewals' : ($it['plan_id'] ? 'plans' : ($it['ticket_id'] ? 't' . $it['ticket_id'] : 'other')));
+        $groups[$k] ??= ['key' => $k, 'ticket_id' => $it['ticket_id'], 'title' => ['plans' => 'Service plans', 'web' => 'Website project', 'renewals' => 'Domain and hosting renewals'][$k] ?? ($k === 'other' ? 'Other charges and credits' : $it['t_number'] . ' — ' . $it['t_subject']),
                          'sub' => $it['ticket_id'] ? trim(($it['t_site'] ?? '') . ($it['t_closed'] ? ($it['t_site'] ? ' · ' : '') . 'completed ' . fdate($it['t_closed']) : '')) : '', 'items' => []];
         $groups[$k]['items'][] = $it;
     }

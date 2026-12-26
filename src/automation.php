@@ -38,7 +38,7 @@ function plan_create_ticket(array $p, ?int $byUser = null): int {
 /** All plans that are due for a ticket now. Returns [plan id => ticket id] */
 function plans_generate(): array {
     $made = [];
-    $due = all("SELECT * FROM service_plans WHERE active = 1 AND DATE_SUB(next_due, INTERVAL lead_days DAY) <= CURDATE() ORDER BY next_due");
+    $due = all("SELECT * FROM service_plans WHERE active = 1 AND bill_only = 0 AND DATE_SUB(next_due, INTERVAL lead_days DAY) <= CURDATE() ORDER BY next_due");
     foreach ($due as $p) $made[(int)$p['id']] = plan_create_ticket($p);
     return $made;
 }
@@ -106,6 +106,7 @@ function cron_daily(bool $force = false, bool $send = true): array {
     try { twofa_reseal_all(); } catch (\Throwable $e) { }   // encrypts any 2FA secret saved while sodium was unavailable
     // Month-end invoicing: on the first run of a new month, build draft invoices and tell Herb
     foreach (['quotes', 'inventory', 'field', 'charges', 'invoices'] as $h) require_once APP_ROOT . "/src/handlers/$h.php";
+    $renewals = asset_reminders();
     $inv = invoices_monthly($send);
     $reminders = invoices_send_reminders($send);
     $mails = [];
@@ -118,5 +119,5 @@ function cron_daily(bool $force = false, bool $send = true): array {
     q('DELETE FROM password_resets WHERE expires_at < NOW() - INTERVAL 7 DAY');
     q('DELETE FROM portal_resets WHERE expires_at < NOW() - INTERVAL 7 DAY');
     q('DELETE FROM login_attempts WHERE created_at < NOW() - INTERVAL 1 DAY');
-    return ['ok' => true, 'date' => $today, 'plan_tickets' => count($made), 'emails' => count($mails), 'mail_ok' => $sent, 'invoices' => $inv, 'reminders' => count($reminders)];
+    return ['ok' => true, 'date' => $today, 'plan_tickets' => count($made), 'renewal_tasks' => $renewals, 'emails' => count($mails), 'mail_ok' => $sent, 'invoices' => $inv, 'reminders' => count($reminders)];
 }

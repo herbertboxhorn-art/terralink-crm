@@ -56,6 +56,7 @@
       <?php endif; ?>
       <?php $link = ['company_id' => $id]; $back = "/companies/$id"; require __DIR__ . '/_tasks.php'; ?>
       <?php $pl = plans_for('company_id', $id); $newUrl = "/plans/new?company_id=$id"; require __DIR__ . '/_plans.php'; ?>
+      <?php $assets = assets_for($id); if ($assets || in_array('web', company_divisions($id), true)) require __DIR__ . '/_assets.php'; ?>
       <?php $ftype = 'company'; $fid = $id; require __DIR__ . '/_files.php'; ?>
     </div>
   </div>

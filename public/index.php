@@ -141,6 +141,14 @@ $routes = [
 
     ['GET', '/options/company/(\d+)', 'h_company_options'],
 
+    ['GET', '/websites', 'h_websites'],
+    ['POST', '/deals/(\d+)/build', 'h_web_build'],
+    ['POST', '/deals/(\d+)/bill', 'h_web_bill'],
+    ['GET|POST', '/renewals/new', 'h_asset_form'],
+    ['GET|POST', '/renewals/(\d+)/edit', 'h_asset_form'],
+    ['POST', '/renewals/(\d+)/renewed', 'h_asset_renewed'],
+    ['POST', '/renewals/(\d+)/delete', 'h_asset_delete'],
+
     ['GET', '/plans', 'h_plans'],
     ['GET', '/plans/templates', 'h_plan_templates'],
     ['GET|POST', '/plans/templates/new', 'h_plan_template_form'],

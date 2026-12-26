@@ -11,7 +11,7 @@ function mail_send(array $messages): bool {
     $url = setting('mail_webhook_url') ?: 'https://terralinksystems.app.n8n.cloud/webhook/terralink-crm-mail';
     $key = (string)(env('MAIL_WEBHOOK_KEY') ?: env('CRM_API_KEY', ''));
     $payload = ['messages' => array_map(function (array $m) {
-        $out = ['to' => $m['to'], 'subject' => $m['subject'], 'html' => mail_wrap($m['html'], $b = brand($m['brand'] ?? 'it')), 'from_name' => $b['name'], 'reply_to' => $m['reply_to'] ?? $b['email']];
+        $out = ['to' => $m['to'], 'subject' => $m['subject'], 'html' => mail_wrap($m['html'], $b = brand($m['brand'] ?? 'it')), 'from_name' => $b['key'] === 'web' ? $b['name'] : '', 'reply_to' => $m['reply_to'] ?? $b['email']];
         if (!empty($m['attachment'])) {
             $out['attachment_b64'] = base64_encode($m['attachment']['data']);
             $out['attachment_name'] = $m['attachment']['name'];

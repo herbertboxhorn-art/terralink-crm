@@ -1,5 +1,8 @@
 # TerraLink CRM changelog
 
+## 1.24.1 — 2026-12-25
+- Only web emails carry their own sender name. IT emails keep the sender name they have today.
+
 ## 1.24.0 — 2026-12-25 (test copy only, not live yet)
 - **TerraLink Web look** (name, logo, hello@terralinkweb.ca) on web quotes, on invoices that hold only web work, on work summaries of web tickets, and on the emails about them. Company name, address, phone and GST number come from the same settings as before, so a new registered name is changed once.
 - **Clients with IT and Web** get one TerraLink invoice with two sections, each with its own subtotal.

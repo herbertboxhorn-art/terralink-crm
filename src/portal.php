@@ -18,9 +18,9 @@ const PORTAL_PERMS = [
     'is_admin'      => ['Manage users', 'Add colleagues and set what they can see'],
 ];
 const PORTAL_PRESETS = [
-    'tickets' => ['label' => 'Tickets only', 'perms' => ['perm_tickets']],
-    'ops'     => ['label' => 'Operations (no money)', 'perms' => ['perm_tickets', 'perm_tickets_all', 'perm_sites', 'perm_plans']],
-    'full'    => ['label' => 'Full access + manage users', 'perms' => ['perm_tickets', 'perm_tickets_all', 'perm_sites', 'perm_plans', 'perm_quotes', 'perm_invoices', 'is_admin']],
+    'tickets' => ['label' => 'Support only', 'hint' => 'For staff who report problems. They see their own tickets and can open new ones. No prices.', 'perms' => ['perm_tickets']],
+    'ops'     => ['label' => 'Manager, no prices', 'hint' => 'For office and site managers. All tickets, equipment and service plans of the company. No quotes or invoices.', 'perms' => ['perm_tickets', 'perm_tickets_all', 'perm_sites', 'perm_plans']],
+    'full'    => ['label' => 'Owner, everything', 'hint' => 'For the person who decides and pays. Everything above, plus quotes, invoices and adding colleagues.', 'perms' => ['perm_tickets', 'perm_tickets_all', 'perm_sites', 'perm_plans', 'perm_quotes', 'perm_invoices', 'is_admin']],
 ];
 const PORTAL_ALL_PERMS = ['perm_tickets', 'perm_tickets_all', 'perm_sites', 'perm_plans', 'perm_quotes', 'perm_invoices', 'is_admin'];
 
@@ -81,6 +81,23 @@ function portal_ticket_scope(array $pu, string $a = 't'): array {
     if (!empty($pu['perm_tickets_all'])) return ["$a.company_id = ?", [(int)$pu['company_id']]];
     if ($pu['contact_id']) return ["($a.company_id = ? AND ($a.portal_user_id = ? OR $a.contact_id = ?))", [(int)$pu['company_id'], (int)$pu['id'], (int)$pu['contact_id']]];
     return ["($a.company_id = ? AND $a.portal_user_id = ?)", [(int)$pu['company_id'], (int)$pu['id']]];
+}
+
+/** Which of the ready-made access levels a login has, or '' when the ticks were chosen one by one */
+function portal_preset_of(array $pu): string {
+    $has = array_values(array_filter(PORTAL_ALL_PERMS, fn($p) => !empty($pu[$p])));
+    sort($has);
+    foreach (PORTAL_PRESETS as $k => $p) { $x = $p['perms']; sort($x); if ($x === $has) return $k; }
+    return '';
+}
+
+/** Where a login stands, in plain words: [pill class, label, sentence, what to do next (send|unblock|'')] */
+function portal_login_status(array $pu): array {
+    if (empty($pu['active'])) return ['lost', 'Blocked', 'Can\'t sign in.', 'unblock'];
+    if ($pu['last_login_at']) return ['won', 'Works', 'Last signed in ' . ago($pu['last_login_at']) . '.', ''];
+    if (!$pu['invited_at']) return ['quoted', 'No link sent yet', 'They can\'t sign in until you send them a link.', 'send'];
+    if (strtotime((string)$pu['invited_at']) < time() - 7 * 86400) return ['quoted', 'Link expired', 'Sent ' . ago($pu['invited_at']) . ' and never used. Send a new one.', 'send'];
+    return ['new', 'Waiting for them', 'Link sent ' . ago($pu['invited_at']) . ', works for 7 days.', 'send'];
 }
 
 /** Short summary of what a login can see, e.g. "Tickets (all), Sites, Quotes" */

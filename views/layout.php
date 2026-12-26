@@ -66,7 +66,8 @@ $icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/i
   <?php if (!$isTech): ?><a href="/quotes"<?= $active('/quotes') ?>><?= $icon('doc') ?>Quotes</a><?php endif; ?>
   <a href="/catalog"<?= $active('/catalog') ?>><?= $icon('tag') ?>Price list</a>
   <?php if (function_exists('h_plans')): ?><a href="/plans"<?= $active('/plans') ?>><?= $icon('repeat') ?>Service plans</a><?php endif; ?>
-  <?php if (is_role('admin', 'sales')): $draftInv = (int)val("SELECT COUNT(*) FROM invoices WHERE status = 'draft'"); ?><a href="/invoices"<?= $active('/invoices') . $active('/billing') ?>><?= $icon('doc') ?>Invoices<?php if ($draftInv): ?><em title="Drafts to review"><?= $draftInv ?></em><?php endif; ?></a><?php endif; ?>
+  <?php if (is_role('admin', 'sales')): $draftInv = (int)val("SELECT COUNT(*) FROM invoices WHERE status = 'draft'"); ?><a href="/invoices"<?= $active('/invoices') . $active('/billing') ?>><?= $icon('doc') ?>Invoices<?php if ($draftInv): ?><em title="Drafts to review"><?= $draftInv ?></em><?php endif; ?></a>
+  <a href="/portal-logins"<?= $active('/portal-logins') . $active('/portal-users') ?>><?= $icon('key') ?>Portal logins</a><?php endif; ?>
   <div class="ver">v<?= APP_VERSION ?></div>
 </nav>
 

@@ -6,6 +6,7 @@ require __DIR__ . '/../src/bootstrap.php';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $path = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
 
+test_site_start();
 ensure_schema();
 
 // Client portal: its own hostname, session and logins
@@ -167,6 +168,10 @@ $routes = [
     ['POST', '/portal-users/(\d+)/delete', 'h_portal_user_delete'],
     ['POST', '/portal-users/(\d+)/2fa-reset', 'h_portal_user_2fa_reset'],
 
+    ['GET', '/test', 'h_test'],
+    ['GET', '/test/mail/([a-f0-9]{16})', 'h_test_mail'],
+    ['GET', '/test/mail/([a-f0-9]{16})/file', 'h_test_attachment'],
+    ['POST', '/test/reset', 'h_test_reset'],
     ['GET', '/errors', 'h_errors'],
     ['POST', '/errors/clear', 'h_errors_clear'],
     ['GET', '/data', 'h_data'],

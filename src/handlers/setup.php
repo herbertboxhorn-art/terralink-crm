@@ -41,6 +41,7 @@ function h_setup(): void {
             $pdo->commit();
             session_regenerate_id(true);
             $_SESSION['uid'] = $id;
+            if (is_test_site()) { flash('Welcome to the test copy. Press "Load fresh demo data" to fill it with made-up customers.'); redirect('/test'); }
             flash('Welcome! Your admin account is ready. Next: fill in Settings (travel rate, GST #).');
             redirect('/settings');
         }

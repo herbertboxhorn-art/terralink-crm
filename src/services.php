@@ -20,7 +20,10 @@ function mail_send(array $messages): bool {
         return $out;
     }, $messages)];
     $err = null; $ok = false;
-    if ($url === '' || $key === '') {
+    if (is_test_site()) {
+        test_inbox_add($payload['messages']);   // test copy: never sends, whatever MAIL_MODE, the webhook URL or the keys say
+        $ok = true;
+    } elseif ($url === '' || $key === '') {
         $err = 'Email is not configured (mail webhook URL or API key missing).';
     } elseif (env('MAIL_MODE') === 'log') {
         $ok = true;   // local testing: don't send, just log

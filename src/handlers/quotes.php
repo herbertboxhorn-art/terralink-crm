@@ -144,7 +144,9 @@ function h_quote_email(int $id): void {
     require_role('admin', 'sales');
     [$qt, $items, $tot] = load_quote($id);
     $first = $qt['first_name'] ?: 'there';
-    $co = setting('company_name', 'TerraLink Systems');
+    $b = brand($qt['division']);
+    $co = $b['name'];
+    $reply = $b['key'] === 'web' ? $b['email'] : user()['email'];   // web clients answer to the shared web inbox
     $v = ['to' => $qt['ct_email'] ?: ($qt['c_email'] ?? ''), 'cc_me' => '1',
           'subject' => "Quote {$qt['number']} from $co: {$qt['title']}",
           'message' => "Hi $first,\n\nThanks for the chance to quote on this. Your quote {$qt['number']} for \"{$qt['title']}\" is attached as a PDF. The total is " . money($tot['total']) . ' CAD'
@@ -166,8 +168,8 @@ function h_quote_email(int $id): void {
                 $html .= mail_button(portal_url("/quotes/$id"), 'Review & accept online') . '<p style="color:#7a8a97;font-size:13px">Uses your ' . h(setting('company_name', 'TerraLink')) . ' client portal login.</p>';
             $att = ['name' => $fname, 'mime' => 'application/pdf', 'data' => $bytes];
             $msgs = [];
-            foreach ($to as $a) $msgs[] = ['to' => $a, 'subject' => $v['subject'], 'html' => $html, 'reply_to' => user()['email'], 'attachment' => $att];
-            if ($v['cc_me']) $msgs[] = ['to' => user()['email'], 'subject' => '[Copy] ' . $v['subject'], 'html' => '<p style="color:#7a8a97">Copy of what was sent to ' . h(implode(', ', $to)) . ':</p>' . $html, 'reply_to' => user()['email'], 'attachment' => $att];
+            foreach ($to as $a) $msgs[] = ['to' => $a, 'subject' => $v['subject'], 'html' => $html, 'reply_to' => $reply, 'brand' => $b['key'], 'attachment' => $att];
+            if ($v['cc_me']) $msgs[] = ['to' => user()['email'], 'subject' => '[Copy] ' . $v['subject'], 'html' => '<p style="color:#7a8a97">Copy of what was sent to ' . h(implode(', ', $to)) . ':</p>' . $html, 'reply_to' => $reply, 'brand' => $b['key'], 'attachment' => $att];
             if (mail_send($msgs)) {
                 log_activity('email', 'quote', $id, 'Quote emailed to ' . implode(', ', $to) . ' (' . $fname . ')', (int)$qt['company_id']);
                 if ($qt['status'] === 'draft') {
@@ -181,7 +183,7 @@ function h_quote_email(int $id): void {
             flash('The email could not be sent. See Settings → Recent emails for the reason.', 'bad');
         }
     }
-    view('quote_email', ['title' => 'Email ' . $qt['number'], 'qt' => $qt, 'tot' => $tot, 'v' => $v, 'errors' => $errors]);
+    view('quote_email', ['title' => 'Email ' . $qt['number'], 'qt' => $qt, 'tot' => $tot, 'v' => $v, 'errors' => $errors, 'reply' => $reply]);
 }
 
 function h_quote_status(int $id): void {

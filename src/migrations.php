@@ -500,6 +500,10 @@ function migrations(): array {
                 q("UPDATE deals SET title = REPLACE(title, ?, ?) WHERE company_id = ? AND source = 'website'", [$c['name'], $new, $c['id']]);
             }
         },
+        // 1.24.0 — TerraLink Web name, email and terms on web quotes, invoices and emails (settings only)
+        '1.24.0' => function (): void {
+            q("INSERT IGNORE INTO settings (k, v) VALUES ('web_name', 'TerraLink Web'), ('web_email', 'hello@terralinkweb.ca'), ('web_part_of', 'part of'), ('web_quote_terms', 'Prices in CAD. Quote valid for the period shown.')");
+        },
     ];
 }
 

@@ -20,6 +20,12 @@ $fields = [
     <div class="field wide"><label for="s_mail">Email service URL (n8n "TerraLink CRM — Outbound Email" webhook)</label><input id="s_mail" name="mail_webhook_url" value="<?= h($s['mail_webhook_url'] ?? '') ?>"></div>
     <div class="field wide"><label for="s_loc">Stock locations (one per line, first is the default)</label><textarea id="s_loc" name="stock_locations" rows="3" placeholder="Shop&#10;Truck 1&#10;Truck 2"><?= h($s['stock_locations'] ?? 'Shop') ?></textarea></div>
     <div class="field wide"><label for="s_terms">Quote terms (printed at the bottom of every quote)</label><textarea id="s_terms" name="quote_terms" rows="4"><?= h($s['quote_terms'] ?? '') ?></textarea></div>
+    <div class="field wide" id="web" style="border-top:1px solid var(--line);padding-top:14px;margin-top:4px"><label style="font-size:16px">TerraLink Web</label>
+      <span class="muted" style="font-size:13px">Shown on web quotes, on invoices with only web work, and in emails about them. Company name, address, phone and GST number are the ones above.</span></div>
+    <div class="field"><label for="s_wn">Name</label><input id="s_wn" name="web_name" value="<?= h($s['web_name'] ?? 'TerraLink Web') ?>"></div>
+    <div class="field"><label for="s_we">Email (replies to web quotes go here)</label><input id="s_we" type="email" name="web_email" value="<?= h($s['web_email'] ?? 'hello@terralinkweb.ca') ?>"></div>
+    <div class="field"><label for="s_wp">How it belongs to the company</label><select id="s_wp" name="web_part_of"><?php foreach (['part of', 'a division of'] as $w): ?><option value="<?= $w ?>"<?= ($s['web_part_of'] ?? '') === $w ? ' selected' : '' ?>><?= h($w . ' ' . ($s['company_name'] ?? '')) ?></option><?php endforeach; ?></select></div>
+    <div class="field wide"><label for="s_wt">Web quote terms (printed at the bottom; the 50% deposit line is added by itself)</label><textarea id="s_wt" name="web_quote_terms" rows="3"><?= h($s['web_quote_terms'] ?? '') ?></textarea></div>
     <div class="field wide" id="invoices" style="border-top:1px solid var(--line);padding-top:14px;margin-top:4px"><label style="font-size:16px">Invoices</label>
       <span class="muted" style="font-size:13px">Draft invoices are made automatically on the 1st of each month. You approve each one, then it's emailed to the client.</span></div>
     <div class="field"><label for="s_pay">E-Transfer email (on every invoice)</label><input id="s_pay" type="email" name="payment_email" value="<?= h($s['payment_email'] ?? 'payment@terralinksystems.com') ?>"></div>

@@ -159,7 +159,9 @@ function load_invoice(int $id): array {
     $groups = [];
     foreach ($items as $it) {
         $k = $it['deal_id'] ? 'web' : ($it['asset_id'] ? 'renewals' : ($it['plan_id'] ? 'plans' : ($it['ticket_id'] ? 't' . $it['ticket_id'] : 'other')));
-        $groups[$k] ??= ['key' => $k, 'ticket_id' => $it['ticket_id'], 'title' => ['plans' => 'Service plans', 'web' => 'Website project', 'renewals' => 'Domain and hosting renewals'][$k] ?? ($k === 'other' ? 'Other charges and credits' : $it['t_number'] . ' — ' . $it['t_subject']),
+        $dv = division_key($it['division'] ?? null);
+        $base = $k; $k = "$dv-$k";   // plan fees and other lines of IT and Web are listed apart
+        $groups[$k] ??= ['key' => $k, 'division' => $dv, 'ticket_id' => $it['ticket_id'], 'title' => ['plans' => 'Service plans', 'web' => 'Website project', 'renewals' => 'Domain and hosting renewals'][$base] ?? ($base === 'other' ? 'Other charges and credits' : $it['t_number'] . ' — ' . $it['t_subject']),
                          'sub' => $it['ticket_id'] ? trim(($it['t_site'] ?? '') . ($it['t_closed'] ? ($it['t_site'] ? ' · ' : '') . 'completed ' . fdate($it['t_closed']) : '')) : '', 'items' => []];
         $groups[$k]['items'][] = $it;
     }
@@ -202,7 +204,7 @@ function h_invoice_show(int $id): void {
     require_role('admin', 'sales');
     [$inv, $groups, $tot] = load_invoice($id);
     $timeline = all("SELECT a.*, u.name who FROM activities a LEFT JOIN users u ON u.id = a.user_id WHERE a.entity_type = 'invoice' AND a.entity_id = ? ORDER BY a.created_at DESC, a.id DESC", [$id]);
-    view('invoice', ['title' => inv_label($inv) . ' — ' . $inv['company'], 'inv' => $inv, 'groups' => $groups, 'tot' => $tot, 'timeline' => $timeline]);
+    view('invoice', ['title' => inv_label($inv) . ' — ' . $inv['company'], 'inv' => $inv, 'sections' => invoice_sections($groups), 'groups' => $groups, 'tot' => $tot, 'timeline' => $timeline]);
 }
 
 function inv_draft_or_back(int $id): array {
@@ -294,9 +296,10 @@ function invoice_approve_send(int $id): array {
         $pdo->commit();
         inv_log($id, (int)$inv['company_id'], "Approved as $num");
     }
-    [$inv] = load_invoice($id);
+    [$inv, , , $items] = load_invoice($id);
     [$bytes, $fname] = invoice_pdf($id);
-    $co = setting('company_name', 'TerraLink Systems');
+    $b = invoice_brand($items);
+    $co = $b['name'];
     $pay = setting('payment_email', 'payment@terralinksystems.com');
     $html = '<p>Hello,</p><p>Please find attached invoice <b>' . h($inv['number']) . '</b> from ' . h($co) . ' for <b>' . h(money($inv['total'])) . ' CAD</b>, due <b>'
         . h(fdate($inv['due_on'], 'F j, Y')) . '</b>.</p><p><b>How to pay</b><br>Interac e-Transfer to <b>' . h($pay) . '</b> (please put ' . h($inv['number']) . ' in the message)'
@@ -306,7 +309,7 @@ function invoice_approve_send(int $id): array {
         . (portal_company_has((int)$inv['company_id'], 'perm_invoices') ? mail_button(portal_url('/invoices'), 'View your invoices in the portal') : '')
         . '<p>Thank you for your business.<br>' . h($co) . (setting('company_phone') ? ' · ' . h(setting('company_phone')) : '') . '</p>';
     $ok = mail_send([['to' => $to, 'subject' => "Invoice {$inv['number']} from $co — due " . fdate($inv['due_on'], 'M j'), 'html' => $html,
-        'reply_to' => setting('payment_email') ?: (user()['email'] ?? ''), 'attachment' => ['name' => $fname, 'mime' => 'application/pdf', 'data' => $bytes]]]);
+        'reply_to' => setting('payment_email') ?: (user()['email'] ?? ''), 'brand' => $b['key'], 'attachment' => ['name' => $fname, 'mime' => 'application/pdf', 'data' => $bytes]]]);
     if (!$ok) {
         inv_log($id, (int)$inv['company_id'], "Email to $to failed");
         return [false, "{$inv['number']} is approved but the email to $to failed. See Settings → Recent emails, then press Send."];
@@ -376,9 +379,9 @@ function h_invoice_void(int $id): void {
 
 // ---------- PDF ----------
 function invoice_pdf(int $id): array {
-    [$inv, $groups, $tot] = load_invoice($id);
+    [$inv, $groups, $tot, $items] = load_invoice($id);
     ob_start();
-    view('invoice_pdf', ['inv' => $inv, 'groups' => $groups, 'tot' => $tot], false);
+    view('invoice_pdf', ['inv' => $inv, 'sections' => invoice_sections($groups), 'tot' => $tot, 'b' => invoice_brand($items)], false);
     $html = ob_get_clean();
     $opts = new \Dompdf\Options();
     $opts->set('isRemoteEnabled', false);
@@ -409,11 +412,12 @@ function invoices_send_reminders(bool $send = true): array {
                    AND IFNULL(i.bill_to_email, '') <> '' AND (i.reminded_at IS NULL OR i.reminded_at < NOW() - INTERVAL 5 DAY)
                    AND ((i.reminder_count = 0 AND i.due_on <= CURDATE() - INTERVAL 3 DAY) OR (i.reminder_count = 1 AND i.due_on <= CURDATE() - INTERVAL 14 DAY))
                  ORDER BY i.due_on LIMIT 50");
-    $co = setting('company_name', 'TerraLink Systems');
     $pay = setting('payment_email', 'payment@terralinksystems.com');
     $done = [];
     foreach ($rows as $r) {
-        [$inv] = load_invoice((int)$r['id']);
+        [$inv, , , $items] = load_invoice((int)$r['id']);
+        $b = invoice_brand($items);
+        $co = $b['name'];
         $days = (int)floor((strtotime(date('Y-m-d')) - strtotime($inv['due_on'])) / 86400);
         $second = (int)$inv['reminder_count'] >= 1;
         $html = '<p>Hello,</p><p>' . ($second ? 'This is a second reminder: invoice' : 'A friendly reminder that invoice') . ' <b>' . h($inv['number']) . '</b> for <b>' . h(money($inv['total'])) . ' CAD</b> was due on <b>'
@@ -427,7 +431,7 @@ function invoices_send_reminders(bool $send = true): array {
         if ($send) {
             [$bytes, $fname] = invoice_pdf((int)$inv['id']);
             $ok = mail_send([['to' => $inv['bill_to_email'], 'subject' => ($second ? 'Second reminder' : 'Reminder') . ": invoice {$inv['number']} from $co was due " . fdate($inv['due_on'], 'M j'),
-                'html' => $html, 'reply_to' => $pay, 'attachment' => ['name' => $fname, 'mime' => 'application/pdf', 'data' => $bytes]]]);
+                'html' => $html, 'reply_to' => $pay, 'brand' => $b['key'], 'attachment' => ['name' => $fname, 'mime' => 'application/pdf', 'data' => $bytes]]]);
         }
         if (!$ok) { inv_log((int)$inv['id'], (int)$inv['company_id'], 'Overdue reminder email failed'); continue; }
         q('UPDATE invoices SET reminder_count = reminder_count + 1, reminded_at = NOW() WHERE id = ?', [$inv['id']]);

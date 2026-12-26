@@ -210,7 +210,7 @@ function portal_notify_client(array $t, string $message, ?string $newStatus = nu
     $by = user()['name'] ?? setting('company_name');
     $msgs = [];
     foreach ($w as $pu) {
-        $msgs[] = ['to' => $pu['email'], 'subject' => 'Update on ' . $t['number'] . ': ' . $t['subject'],
+        $msgs[] = ['to' => $pu['email'], 'brand' => division_key($t['division'] ?? null), 'subject' => 'Update on ' . $t['number'] . ': ' . $t['subject'],
             'html' => '<p>Hi ' . h(explode(' ', $pu['name'])[0]) . ',</p><p><b>' . h($by) . '</b> replied to your ticket <b>' . h($t['number']) . '</b>:</p>'
                 . '<blockquote style="margin:12px 0;padding:10px 14px;background:#f3f5f7;border-left:3px solid #FF7A1A;white-space:pre-wrap">' . h($message) . '</blockquote>'
                 . ($newStatus ? '<p>Status: <b>' . h(TICKET_STATUS[$newStatus] ?? $newStatus) . '</b></p>' : '')
@@ -232,7 +232,7 @@ function portal_notify_closed(array $t): int {
     $link = portal_url('/tickets/' . (int)$t['id']);
     $msgs = [];
     foreach ($w as $pu) {
-        $msgs[] = ['to' => $pu['email'], 'subject' => 'Resolved: ' . $t['number'] . ' ' . $t['subject'],
+        $msgs[] = ['to' => $pu['email'], 'brand' => division_key($t['division'] ?? null), 'subject' => 'Resolved: ' . $t['number'] . ' ' . $t['subject'],
             'html' => '<p>Hi ' . h(explode(' ', $pu['name'])[0]) . ',</p><p>We\'ve closed your ticket <b>' . h($t['number']) . '</b>: ' . h($t['subject']) . '.</p>'
                 . '<p>You can see what was done and download the work summary in the portal. If it\'s not fixed, open a follow-up ticket there or call us at ' . h(setting('company_phone')) . '.</p>'
                 . mail_button($link, 'View the ticket')];

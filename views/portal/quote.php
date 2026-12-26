@@ -5,6 +5,7 @@
     <h1><?= h($qt['title']) ?></h1>
     <div class="sub"><span class="mono"><?= h($qt['number']) ?></span>
       <?php if ($open): ?><span class="pill sent">Needs your decision</span><?php elseif ($qt['status'] === 'sent'): ?><span class="pill expired">Expired</span><?php else: ?><span class="pill <?= h($qt['status']) ?>"><?= h(QUOTE_STATUS[$qt['status']]) ?></span><?php endif; ?>
+      <?php if ($qt['division'] === 'web'): ?><span>From <b><?= h(brand('web')['name']) ?></b></span><?php endif; ?>
       <span>Issued <?= h(fdate($qt['issued_on'])) ?></span><?php if ($qt['valid_until']): ?><span>Valid until <?= h(fdate($qt['valid_until'])) ?></span><?php endif; ?></div>
   </div>
   <div class="actions"><a class="btn" href="/quotes/<?= $id ?>/pdf" target="_blank">View PDF</a><a class="btn" href="/quotes/<?= $id ?>/pdf?dl=1">Download</a></div>
@@ -31,7 +32,7 @@
     </dl>
     <?php if ($wt = web_payment_terms($qt, $tot)): ?><p style="margin:16px 0 0;padding:12px 14px;background:var(--bg);border-radius:8px"><?= h($wt) ?></p><?php endif; ?>
     <?php if ($qt['notes']): ?><p style="white-space:pre-wrap;margin:16px 0 0;padding:12px 14px;background:var(--bg);border-radius:8px"><?= h($qt['notes']) ?></p><?php endif; ?>
-    <?php if (setting('quote_terms')): ?><p class="muted" style="white-space:pre-wrap;font-size:13px;margin:14px 0 0"><?= h(setting('quote_terms')) ?></p><?php endif; ?>
+    <?php $b = brand($qt['division']); if ($b['terms']): ?><p class="muted" style="white-space:pre-wrap;font-size:13px;margin:14px 0 0"><?= h($b['terms']) ?></p><?php endif; ?>
   </div>
   <div class="stack">
     <?php if ($open): ?>
@@ -52,6 +53,6 @@
     <?php elseif ($qt['status'] === 'sent'): ?>
     <div class="card"><h2>This quote has expired</h2><p class="muted">Prices may have changed. Contact us and we'll send an updated quote.</p></div>
     <?php endif; ?>
-    <div class="card"><h2>Questions?</h2><p class="muted" style="margin:6px 0 0">Call <?= tel(setting('company_phone')) ?> or email <a href="mailto:<?= h(setting('company_email')) ?>"><?= h(setting('company_email')) ?></a> and mention <?= h($qt['number']) ?>.</p></div>
+    <div class="card"><h2>Questions?</h2><p class="muted" style="margin:6px 0 0">Call <?= tel(setting('company_phone')) ?> or email <a href="mailto:<?= h($b['email']) ?>"><?= h($b['email']) ?></a> and mention <?= h($qt['number']) ?>.</p></div>
   </div>
 </div>

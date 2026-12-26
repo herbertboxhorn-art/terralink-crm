@@ -1,6 +1,6 @@
 # TerraLink CRM changelog
 
-## 1.25.1 — 2026-12-26 (test copy only, not live yet)
+## 1.25.1 — 2026-12-26
 - The sign-in pages of the CRM and the client portal show both divisions, TerraLink IT and TerraLink Web, under the company name.
 - Portal headline: "Your IT and website, in one place".
 

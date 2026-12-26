@@ -1,9 +1,10 @@
 # TerraLink CRM changelog
 
 ## 1.24.1 — 2026-12-25
+- **Live since 2026-12-25**, together with 1.20.0 to 1.24.0 below.
 - Only web emails carry their own sender name. IT emails keep the sender name they have today.
 
-## 1.24.0 — 2026-12-25 (test copy only, not live yet)
+## 1.24.0 — 2026-12-25
 - **TerraLink Web look** (name, logo, hello@terralinkweb.ca) on web quotes, on invoices that hold only web work, on work summaries of web tickets, and on the emails about them. Company name, address, phone and GST number come from the same settings as before, so a new registered name is changed once.
 - **Clients with IT and Web** get one TerraLink invoice with two sections, each with its own subtotal.
 - Replies to emailed web quotes go to hello@terralinkweb.ca. Web quotes have their own terms text.
@@ -11,12 +12,12 @@
 - IT quotes, invoices, work summaries and emails look exactly as before.
 - The CRM now tells n8n the sender name (`from_name`). The n8n workflow has to use it before clients see "TerraLink Web" as the sender.
 
-## 1.23.1 — 2026-12-25 (test copy only, not live yet)
+## 1.23.1 — 2026-12-25
 - Fix: new menu icons didn't show on devices that had used the CRM before (the icon file was kept for up to 30 days). Icons are now versioned like the other files, and old copies are cleared.
 - `/api/leads` accepts `website` next to `business`, so the form on terralinkweb.ca can send the company name and the web address separately. The old form keeps working.
 - Test copy: "Load fresh demo data" is in the red bar on every page (admins).
 
-## 1.23.0 — 2026-12-25 (test copy only, not live yet)
+## 1.23.0 — 2026-12-25
 - **Websites page** (menu, hidden in the IT view): a board with Design, Build, Review and Live, plus all renewals. A build starts by itself when a Web deal is won, and closes when the deal is no longer won.
 - **50% deposit, 50% at launch:** accepting a web quote makes a draft invoice for the deposit, and pressing Live makes one for the rest. Always drafts of their own, never emailed without approval. They compare with what is already invoiced, so repeated clicks, revised quotes or voided invoices never bill twice. Web quotes state the terms (PDF, portal, CRM). An accepted web quote without a deal gets one.
 - **Care plans only bill:** plans can be "only bill it" (default for Web), with no visits or tickets, and an optional start month for clients whose first year is included. New plan template "Website care plan".
@@ -26,7 +27,7 @@
 - CSV export for domains & hosting.
 - Schema: tables `web_projects`, `web_assets`; `invoice_items.deal_id`, `bill_part`, `asset_id`, `renewal_on`; `service_plans.bill_only`, `billing_from`; `plan_templates.division`, `bill_only`.
 
-## 1.22.0 — 2026-12-25 (test copy only, not live yet)
+## 1.22.0 — 2026-12-25
 - **All / IT / Web switch** at the top of every page, remembered per user. It filters Dashboard, Pipeline, Quotes, Tickets, Tasks and Service plans, including their totals and the menu counts. All shows the same numbers as before.
 - A filtered page says "Showing Web only" with a "Show all" link. New work starts with the label of the view you're in.
 - My day, customer pages, invoices, Ready to bill and search always show both, with tags. The dashboard hides warranties and low stock in the Web view.
@@ -34,7 +35,7 @@
 - **Website work: $95/h** (new price list item LAB-WEB). Logged time on web tickets is billed at this rate at month end and pre-selected on the ticket. IT rates are unchanged.
 - Schema: `users.division_view`; price list item LAB-WEB is added once.
 
-## 1.21.0 — 2026-12-25 (test copy only, not live yet)
+## 1.21.0 — 2026-12-25
 - **IT / Web label** on deals, quotes, tickets, tasks, service plans and invoice lines, shown as a small tag. Everything that existed becomes IT. Companies, contacts, sites, notes and portal logins have no label: they're shared.
 - Work on a deal or ticket follows its label: linked quotes and tasks, plan tickets and invoice lines. Changing a label also updates lines on draft invoices, never on sent ones.
 - New service **Websites** (always Web).
@@ -46,7 +47,7 @@
 - CSV exports of deals, quotes, tickets and invoice lines have an "IT or Web" column at the end.
 - Schema: `division` on deals, quotes, tickets, tasks, service_plans, invoice_items; `Websites` added to `deals.service`.
 
-## 1.20.0 — 2026-12-25 (test copy only, not live yet)
+## 1.20.0 — 2026-12-25
 - Test copy at crm-test.terralinksystems.com and portal-test.terralinksystems.com, switched on with `TEST_SITE` in that site's own config: TEST bar on every page, hidden from search engines, emails go to a test inbox (`/test`) and are never sent, demo data at the press of a button, and it refuses any database whose name doesn't contain "test".
 - No change to the live CRM's behaviour and no schema change.
 - `CLAUDE.md` with the rules for IT and Web in one CRM. README: website leads always create a new company.

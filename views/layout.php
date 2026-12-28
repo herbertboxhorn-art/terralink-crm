@@ -23,6 +23,7 @@ $icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/i
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="TerraLink">
 <title><?= h($title ?? 'CRM') ?> · TerraLink CRM</title>
+<script>addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.tlInstall=e})</script>
 <script>try{var t=localStorage.getItem('tl-theme')||'auto';if(t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -39,6 +40,7 @@ $icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/i
   <form class="dswitch <?= $dview ?>" method="post" action="/view" role="group" aria-label="Show IT, Web or both"<?= $dpage ? '' : ' data-stay' ?>><?= csrf_field() ?>
     <?php foreach (DIVISION_VIEWS as $k => $l): ?><button type="submit" name="view" value="<?= $k ?>" aria-pressed="<?= $dview === $k ? 'true' : 'false' ?>"><?= $l ?></button><?php endforeach; ?>
   </form>
+  <button type="button" class="installtop" data-install hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#download"/></svg><span>Install app</span></button>
   <details class="usermenu">
     <summary aria-label="Account menu"><?= avatar($u['name'], $u['id'], 'lg') ?></summary>
     <div class="menu">
@@ -54,6 +56,7 @@ $icon = fn(string $n) => '<svg class="i" aria-hidden="true"><use href="/assets/i
 </header>
 
 <nav class="sidenav" aria-label="Main">
+  <button type="button" class="installside" data-install hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#download"/></svg>Install app on this device</button>
   <a href="/today"<?= $active('/today') ?>><?= $icon('pin') ?>My day<?php if ($myDay): ?><em><?= $myDay ?></em><?php endif; ?></a>
   <a href="/"<?= $active('/') ?>><?= $icon('home') ?>Dashboard</a>
   <a href="/pipeline"<?= $active('/pipeline') . $active('/deals') ?>><?= $icon('pipeline') ?>Pipeline</a>

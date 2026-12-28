@@ -1,5 +1,10 @@
 # TerraLink CRM changelog
 
+## 1.26.0 — 2026-12-28
+- **Install app** button that is always visible: on the sign-in pages, in the top bar on a computer and at the top of the More menu on a phone. In the CRM and the client portal.
+- A click installs the app if the browser offers it; otherwise it shows the steps for that device and browser. Before, the button was hidden when the browser made no offer.
+- Not shown inside the installed app.
+
 ## 1.25.1 — 2026-12-26
 - The sign-in pages of the CRM and the client portal show both divisions, TerraLink IT and TerraLink Web, under the company name.
 - Portal headline: "Your IT and website, in one place".

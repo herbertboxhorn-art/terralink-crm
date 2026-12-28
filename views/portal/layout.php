@@ -18,6 +18,7 @@ $coName = setting('company_name', 'TerraLink Systems');
 <meta name="apple-mobile-web-app-title" content="TL Portal">
 <meta name="csrf" content="<?= h(csrf_token()) ?>">
 <title><?= h($title ?? 'Client portal') ?> · <?= h($coName) ?> client portal</title>
+<script>addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.tlInstall=e})</script>
 <script>try{var t=localStorage.getItem('tl-theme')||'auto';if(t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <link rel="icon" href="/assets/portal-favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/portal-apple-touch-icon.png">
@@ -29,6 +30,7 @@ $coName = setting('company_name', 'TerraLink Systems');
 <header class="topbar">
   <a class="brand" href="/"><img src="/assets/favicon.svg" alt="" width="30" height="30"><span>TerraLink <b>Client portal</b></span></a>
   <div style="flex:1"></div>
+  <button type="button" class="installtop" data-install hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#download"/></svg><span>Install app</span></button>
   <details class="usermenu">
     <summary aria-label="Account menu"><?= avatar($pu['name'], $pu['id'], 'lg') ?></summary>
     <div class="menu">
@@ -44,6 +46,7 @@ $coName = setting('company_name', 'TerraLink Systems');
 
 <nav class="sidenav" aria-label="Main">
   <div class="co"><?= h($pu['company']) ?><small>Signed in as <?= h($pu['name']) ?></small></div>
+  <button type="button" class="installside" data-install hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg?v=<?= APP_VERSION ?>#download"/></svg>Install app on this device</button>
   <a href="/"<?= $active('/') ?>><?= $icon('home') ?>Home</a>
   <?php if (portal_can('perm_tickets')): ?><a href="/tickets"<?= $active('/tickets') ?>><?= $icon('ticket') ?>Tickets<?php if ($openT): ?><em title="Waiting on you"><?= $openT ?></em><?php endif; ?></a><?php endif; ?>
   <?php if (portal_can('perm_sites')): ?><a href="/sites"<?= $active('/sites') ?>><?= $icon('router') ?>Sites &amp; equipment</a><?php endif; ?>

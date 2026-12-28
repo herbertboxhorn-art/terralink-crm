@@ -372,10 +372,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .pay{white-space:pre-wrap}
 .sidenav em.cw{background:#3D8BFD;color:#fff}
 /* v1.18 installable app */
-[data-install][hidden],[data-install-wrap][hidden]{display:none!important}
-.install-hint{margin:18px 0 0;text-align:center}
-.install-hint .linkbtn{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.install-hint .linkbtn:hover{color:var(--orange)}
+[data-install][hidden]{display:none!important}
+@media (display-mode:standalone){[data-install]{display:none!important}}
 .installdlg{border:0;border-radius:var(--r);background:var(--surface);color:var(--ink);max-width:380px;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .installdlg::backdrop{background:rgba(15,26,36,.6)}
 .installdlg h3{margin:0 0 10px}
@@ -426,3 +424,11 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 @media(max-width:1000px) and (min-width:821px){.divs{flex-direction:column;max-width:260px}}
 @media(max-width:820px){.wm{font-size:24px}.divs{margin-top:16px}.divs>div{padding:10px 12px}.divs small{display:none}}
 @media(max-width:350px){.wm{font-size:19px;gap:5px}.wm b{padding:3px 6px 4px}.divs{gap:8px}.divs>div{padding:8px}}
+.installbtn{width:100%;margin-top:22px;justify-content:center;gap:9px}
+.installtop{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border:1px solid #4a6275;border-radius:8px;background:none;color:#fff;font:600 13.5px Inter,sans-serif;white-space:nowrap;cursor:pointer;flex-shrink:0}
+.installtop:hover{background:var(--slate-3)}
+.installtop+.usermenu{margin-left:0}
+.installside{display:none}
+@media(max-width:1000px){.installtop span{display:none}.installtop{padding:0 9px}}
+@media(max-width:820px){.installtop{display:none}
+.installside{display:flex;align-items:center;gap:12px;color:#fff;padding:10px 12px;border:1px solid #4a6275;border-radius:8px;background:none;font:600 14px Inter,sans-serif;text-align:left;margin-bottom:8px;cursor:pointer;flex-shrink:0}}

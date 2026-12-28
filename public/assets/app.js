@@ -244,45 +244,50 @@ document.querySelectorAll('input[type=file][data-count]').forEach(inp => inp.add
   if (msg) msg.textContent = inp.files.length ? `${inp.files.length} file${inp.files.length > 1 ? 's' : ''} ready to send` : '';
 }));
 
-// v1.18 installable app: service worker + "Install app" button (Android/Chrome/Edge prompt, iPhone/iPad instructions)
+// Installable app: service worker + "Install app" buttons. The buttons always show, except inside the installed app.
+// If the browser offers to install, a click does it; otherwise the click shows the steps for this device and browser.
 (() => {
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   }
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  if (standalone) return; // already running as an installed app
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) return; // already the installed app
   const btns = [...document.querySelectorAll('[data-install]')];
   if (!btns.length) return;
-  const show = () => btns.forEach(b => { b.hidden = false; b.closest('[data-install-wrap]')?.removeAttribute('hidden'); });
-  const ua = navigator.userAgent;
-  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  let deferred = null;
+  btns.forEach(b => { b.hidden = false; });
+  // The offer can come before this file has loaded, so the page head keeps it in window.tlInstall
+  addEventListener('appinstalled', () => { window.tlInstall = null; btns.forEach(b => { b.hidden = true; }); });
 
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; show(); });
-  addEventListener('appinstalled', () => { deferred = null; btns.forEach(b => { b.hidden = true; b.closest('[data-install-wrap]')?.setAttribute('hidden', ''); }); });
-  if (ios) show();
-
-  const iosHelp = () => {
-    let d = document.getElementById('tl-install-help');
-    if (!d) {
-      d = document.createElement('dialog');
-      d.id = 'tl-install-help'; d.className = 'installdlg';
-      
-      d.innerHTML = `<h3>Add to your Home Screen</h3>
-        <ol><li>Tap the <b>Share</b> button <span aria-hidden="true" class="shareico">⬆︎</span> (bottom of the screen on iPhone, top right on iPad).</li>
-        <li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. The app opens full screen from its new icon.</li></ol>
-        <p class="muted">Works in Safari. In Chrome on iPhone, the Share button is in the address bar.</p>
-        <form method="dialog"><button class="btn primary">Got it</button></form>`;
-      document.body.appendChild(d);
+  const steps = () => {
+    const ua = navigator.userAgent, on = 'If it says <b>Open in…</b> instead, the app is already installed.';
+    if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+      return ['On your iPhone or iPad', ['Tap the <b>Share</b> button (a square with an arrow up).', 'Scroll down and tap <b>Add to Home Screen</b>.', 'Tap <b>Add</b>.'], ''];
+    if (/Android/.test(ua)) {
+      if (/SamsungBrowser/.test(ua)) return ['In Samsung Internet', ['Tap the menu <b>☰</b> at the bottom right.', 'Tap <b>Add page to</b>, then <b>Home screen</b>.'], ''];
+      return ['On your Android phone', ['Tap the browser menu <b>⋮</b>.', 'Tap <b>Add to Home screen</b> or <b>Install app</b>.', 'Tap <b>Install</b>.'], ''];
     }
-    d.showModal ? d.showModal() : alert('Tap the Share button, then "Add to Home Screen".');
+    if (/Edg\//.test(ua)) return ['In Edge', ['Click <b>⋯</b> at the top right of the browser.', 'Choose <b>Apps</b> (it can be under <b>More tools</b>).', 'Click <b>Install this site as an app</b>.'], ''];
+    if (/Firefox\//.test(ua)) return ['Firefox can\'t install apps on every computer', ['Open this page in <b>Chrome</b> or <b>Edge</b>.', 'Click <b>Install app</b> there.'], ''];
+    if (/Chrome\//.test(ua)) return ['In Chrome', ['Click <b>⋮</b> at the top right of the browser.', 'Choose <b>Cast, save and share</b>.', 'Click <b>Install page as app</b>.'], on];
+    if (/Safari\//.test(ua)) return ['In Safari on a Mac', ['Click <b>File</b> in the menu bar.', 'Choose <b>Add to Dock</b>.'], ''];
+    return ['In your browser', ['Open the browser menu.', 'Choose <b>Install app</b> or <b>Add to Home screen</b>.'], ''];
   };
-
+  const help = () => {
+    document.getElementById('tl-install-help')?.remove();
+    const [where, list, note] = steps(), d = document.createElement('dialog');
+    d.id = 'tl-install-help'; d.className = 'installdlg';
+    d.innerHTML = `<h3>Install the app</h3><p>${where}:</p><ol>${list.map(x => `<li>${x}</li>`).join('')}</ol>
+      <p class="muted">${note || 'Already installed? Then look for the TerraLink icon on this device.'} Not possible in a private window.</p>
+      <form method="dialog"><button class="btn primary">Got it</button></form>`;
+    document.body.appendChild(d);
+    d.showModal();
+  };
   btns.forEach(b => b.addEventListener('click', async () => {
     b.closest('details')?.removeAttribute('open');
-    if (deferred) { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; return; }
-    if (ios) return iosHelp();
-    alert('Open your browser menu and choose "Install app" or "Add to Home screen".');
+    document.body.classList.remove('nav-open');
+    const offer = window.tlInstall;
+    if (!offer) return help();
+    window.tlInstall = null; // an offer works only once
+    try { await offer.prompt(); } catch { help(); }
   }));
 })();
 
